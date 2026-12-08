@@ -79,3 +79,17 @@ def test_drop_unparseable_keeps_metrics_over_all():
     assert len(rows) == 1 and rows[0]["rewards"] == [1.0, 1.0]  # scene 1 had no valid plan
     assert m["n_completions"] == 8 and m["parse_rate"] == pytest.approx(2 / 8)
     assert m["n_train_completions"] == 2 and m["n_groups_sampled"] == 2
+
+
+def test_keep_step_errors_keeps_wrong_key_push_but_drops_junk():
+    from training.grpo_rollouts import is_step_schema_error
+    s = generate(100_000, "medium")
+    good = (_opt(s), 50)
+    wrong_key = ('{"plan":[{"op":"push","obj":"red_cube","target":"left"}]}', 20)
+    outputs = [good, wrong_key, ("junk", 2), ('{"plan":[{"op":"grasp","obj":"x"}],"a":1}', 9)]
+    rows, _, m = build_rows([s], outputs, 4, drop_unparseable=True, keep_step_errors=True)
+    assert rows[0]["rewards"] == [1.0, -1.0]
+    assert [c[0]["content"] for c in rows[0]["completions"]] == [good[0], wrong_key[0]]
+    assert is_step_schema_error("unparseable: step 0: keys for push must be ['obj', 'op', 'region']")
+    assert not is_step_schema_error("unparseable: step 0 is not an object")
+    assert not is_step_schema_error("unparseable: no JSON object found") and not is_step_schema_error(None)
