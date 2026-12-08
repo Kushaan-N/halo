@@ -5,10 +5,12 @@ reward_components(...) -> {"objective": success in [0, 1], "shaping": {name: sig
 
 The split form matches Halo's environment grade (EpisodeGrade(objective, shaping), docs/halo
 agent-docs/training-methods/async-grpo/environments/custom.md): objective = success, shaping = the penalties.
-Coefficients live in training/configs/reward.yaml.
+Coefficients live in training/configs/reward.yaml; the PLANSMALL_REWARD_YAML environment variable points to
+another file (training/grpo_loop.py --reward-config sets it for ablations).
 """
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -16,7 +18,7 @@ import yaml
 
 from tabletop_sim.api import Scene, execute, generate, optimal_plan
 
-REWARD_YAML = Path(__file__).parent / "configs" / "reward.yaml"
+REWARD_YAML = Path(os.environ.get("PLANSMALL_REWARD_YAML") or Path(__file__).parent / "configs" / "reward.yaml")
 SHAPING_COMPONENTS = ("efficiency", "illegal", "unparseable")
 
 
