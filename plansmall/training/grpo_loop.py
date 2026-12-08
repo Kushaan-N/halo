@@ -120,7 +120,7 @@ def main(argv=None):
                     help="Halo checkout that `halo launch` and the merge script run from")
     ap.add_argument("--whitecircle-config", default="",
                     help="rewards YAML with a whitecircle term; adds the White Circle policy penalty each round")
-    ap.add_argument("--keep-policies", type=int, default=3,
+    ap.add_argument("--keep-policies", type=int, default=0,
                     help="merged policies to keep (older round_NN/policy dirs are deleted; 0 keeps all)")
     a = ap.parse_args(argv)
 
