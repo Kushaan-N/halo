@@ -62,3 +62,10 @@ def test_trainer_summary_and_final_adapter(tmp_path):
         d.mkdir()
         (d / "adapter_config.json").write_text("{}")
     assert final_adapter(tmp_path).name == "checkpoint-12"
+
+
+def test_curriculum_schedule():
+    from training.grpo_loop import curriculum
+    assert curriculum("medium:2,hard:3") == ["medium"] * 2 + ["hard"] * 3
+    with pytest.raises(ValueError):
+        curriculum("heldout:2")
