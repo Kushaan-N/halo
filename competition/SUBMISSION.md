@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: Qwen/Qwen3-4B-Instruct-2507
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: modal, openrouter
+- Best-use tracks: modal, openrouter, white-circle
 - Team lead: @Kushaan-N
 - Branch of the public fork that holds the final code: work
 
@@ -22,21 +22,46 @@ update this file in the same commit as the manifest, and state no number here th
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
 count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
 
+Task success on the 2,000-scene fixed test set (500 each easy, medium, hard, heldout), checked by the symbolic
+simulator: 0.241 for Qwen/Qwen3-4B-Instruct-2507, 0.841 for ohthatjeff/plansmall-qwen3-4b (fraction of scenes).
+3 repeats (sampling seeds 0 1 2), seed 0, 1 H100, temperature 0.7, top_p 0.95, max_new_tokens 512, vLLM, one sample
+per scene per seed, same settings for both models.
+
+- test easy success: 0.687 to 1.000
+- test medium success: 0.263 to 0.973
+- test hard success: 0.006 to 0.832
+- test heldout success: 0.008 to 0.557
+- test illegal-action rate (lower is better): 0.650 to 0.120
+- test actions per successful plan / optimal (lower is better): 2.006 to 1.102
+- test output tokens per plan (lower is better): 135.9 to 88.4
+- test parse rate: 0.991 to 0.999
+- fresh 2,000 scenes (seeds from 2,000,000) success: 0.233 to 0.847
+- fresh heldout success: 0.009 to 0.594
+
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+bash -c 'cd plansmall && python -m plansmall.eval.run --model ohthatjeff/plansmall-qwen3-4b --split test --seeds 0 1 2 --out results/rerun'
 ```
 
+Retraining: `cd plansmall && bash training/reproduce_final.sh` (recipe `plansmall/training/configs/grpo_v4.yaml`).
+
 <!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+
+1 GPU, measured on H100, about 6 minutes.
 
 ## What it builds on
 
 <!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
 
+- https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 (base model)
+- https://huggingface.co/datasets/allenai/tulu-3-sft-personas-instruction-following (500 general SFT rows)
+
 ## Limits
 
 <!-- Where it does not help, what it costs, what you did not test. -->
+
+Only the symbolic tabletop domain (4 regions, cubes, cylinders, bowls, drawers, six primitives); not tested on real robots or other planning domains. On scenes both solve, plans are about 7% longer than the SFT model's (actions / optimal 1.121 vs 1.047) and use about 15% more tokens; the model often uses grasp and place where one push would do. Heldout success is 0.557. The 14 GRPO rounds of the final recipe took about 1.5 H100 hours (rollouts, training and merges).
 
 ## Acknowledgment
 
