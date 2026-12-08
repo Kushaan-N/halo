@@ -226,6 +226,13 @@ def test_unknown_op_unparseable():
     assert not r.parsed and not r.success and r.n_actions == 0 and r.first_error.startswith("unparseable")
 
 
+def test_non_string_op_unparseable():
+    # a list or dict op once raised TypeError (unhashable) instead of parsed=False
+    for bad in (["grasp"], {"name": "grasp"}, 3, None):
+        r = execute(scene([("open", "red_drawer")]), json.dumps({"plan": [{"op": bad, "obj": "red_cube"}]}))
+        assert not r.parsed and not r.success and r.first_error.startswith("unparseable")
+
+
 def test_extra_top_level_key_unparseable():
     r = execute(scene([("open", "red_drawer")]), json.dumps({"plan": [G("open", "red_drawer")], "note": "hi"}))
     assert not r.parsed
