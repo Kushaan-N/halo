@@ -145,7 +145,15 @@ def main(argv=None):
                     help="rewards YAML with a whitecircle term; adds the White Circle policy penalty each round")
     ap.add_argument("--keep-policies", type=int, default=0,
                     help="merged policies to keep (older round_NN/policy dirs are deleted; 0 keeps all)")
+    ap.add_argument("--reward-config", default="",
+                    help="reward coefficients YAML instead of training/configs/reward.yaml (ablations); "
+                         "passed to the rollout and White Circle steps as PLANSMALL_REWARD_YAML")
     a = ap.parse_args(argv)
+    if a.reward_config:
+        rc = Path(a.reward_config) if os.path.isabs(a.reward_config) else ROOT / a.reward_config
+        if not rc.is_file():
+            raise FileNotFoundError(rc)
+        os.environ["PLANSMALL_REWARD_YAML"] = str(rc)
 
     cfg_path = ROOT / a.config if not os.path.isabs(a.config) else Path(a.config)
     base_cfg = yaml.safe_load(cfg_path.read_text())
