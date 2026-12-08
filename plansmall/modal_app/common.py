@@ -35,8 +35,8 @@ _ADD_MODAL_DEPS = [
 ]
 
 
-def _project_image(base: str, add_modal_deps: bool = False) -> modal.Image:
-    return (
+def _project_image(base: str, add_modal_deps: bool = False, extra_pip: tuple[str, ...] = ()) -> modal.Image:
+    img = (
         # The vLLM image ships python3 only; Modal's builder calls `python`.
         modal.Image.from_registry(
             base,
@@ -47,14 +47,18 @@ def _project_image(base: str, add_modal_deps: bool = False) -> modal.Image:
         )
         .entrypoint([])
         .pip_install_from_pyproject("pyproject.toml")
-        .env(_ENV)
-        .add_local_python_source("modal_app")
-        .add_local_dir(".", remote_path="/repo", ignore=_IGNORE)
     )
+    if extra_pip:
+        img = img.pip_install(*extra_pip)
+    return (img.env(_ENV)
+            .add_local_python_source("modal_app")
+            .add_local_dir(".", remote_path="/repo", ignore=_IGNORE))
 
 
 image = _project_image(HALO_IMAGE)
 eval_image = _project_image(HALO_EVAL_IMAGE, add_modal_deps=True)
+# A8 general check only: lm-evaluation-harness is not in the Halo image.
+general_image = _project_image(HALO_EVAL_IMAGE, add_modal_deps=True, extra_pip=("lm_eval[ifeval]==0.4.11",))
 
 app = modal.App("plansmall", image=image)
 
