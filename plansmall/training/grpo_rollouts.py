@@ -20,7 +20,7 @@ import re
 import statistics
 from pathlib import Path
 
-from tabletop_sim import generate
+from tabletop_sim import generate, optimal_plan
 from training.reward import reward_components
 
 TRAIN_SEED_MAX = 1_000_000
@@ -42,27 +42,42 @@ def is_step_schema_error(first_error: str | None) -> bool:
     return bool(first_error) and bool(_STEP_SCHEMA_ERROR.match(first_error))
 
 
+def optimal_completion(scene) -> str:
+    """The A* optimal plan as compact JSON, the same text the SFT completions use."""
+    return json.dumps({"plan": optimal_plan(scene)}, separators=(",", ":"))
+
+
 def build_rows(scenes, outputs, k: int, n_keep: int = 0, drop_unparseable: bool = False,
-               keep_step_errors: bool = False):
+               keep_step_errors: bool = False, add_optimal: bool = False):
     """outputs: (text, n_tokens) per completion, scene-major (scene 0's K samples first).
 
     drop_unparseable leaves completions without a valid plan out of the training rows (a scene left with none is
     dropped), while the metrics still count every completion: training on them pushes down the format tokens they
     share with valid plans. keep_step_errors keeps the well-formed plans with step-level schema errors in training.
+    add_optimal appends the optimal plan (with its reward) to a group none of whose samples is an optimal success,
+    so an action the policy has stopped sampling (push) still gets a positive example; metrics count samples only.
     """
     assert len(outputs) == len(scenes) * k, (len(outputs), len(scenes), k)
     rows, samples, comps = [], [], []
+    n_added = 0
     for i, scene in enumerate(scenes):
         group = outputs[i * k:(i + 1) * k]
         cs = [reward_components(scene, text) for text, _ in group]
         keep = [j for j, c in enumerate(cs)
                 if not (drop_unparseable and c["shaping"]["unparseable"] < 0
                         and not (keep_step_errors and is_step_schema_error(c["first_error"])))]
-        if keep:
+        texts = [group[j][0] for j in keep]
+        rewards = [cs[j]["reward"] for j in keep]
+        if add_optimal and not any(c["success"] and c["extra_actions"] == 0 for c in cs):
+            opt = optimal_completion(scene)
+            texts.append(opt)
+            rewards.append(reward_components(scene, opt)["reward"])
+            n_added += 1
+        if texts:
             rows.append({
                 "prompt": [{"role": "user", "content": scene.to_prompt()}],
-                "completions": [[{"role": "assistant", "content": group[j][0]}] for j in keep],
-                "rewards": [cs[j]["reward"] for j in keep],
+                "completions": [[{"role": "assistant", "content": t}] for t in texts],
+                "rewards": rewards,
             })
         for (text, ntok), c in zip(group, cs):
             comps.append((c, ntok))
@@ -74,6 +89,7 @@ def build_rows(scenes, outputs, k: int, n_keep: int = 0, drop_unparseable: bool 
     metrics = summarize(rows, comps)
     metrics["n_groups_sampled"] = len(scenes)
     metrics["n_train_completions"] = sum(len(r["rewards"]) for r in rows)
+    metrics["n_optimal_added"] = n_added
     return rows, samples, metrics
 
 
@@ -114,6 +130,8 @@ def main(argv=None):
                     help="leave completions without a valid plan out of the training rows")
     ap.add_argument("--keep-step-errors", action="store_true",
                     help="with --drop-unparseable, keep well-formed plans with step-level schema errors")
+    ap.add_argument("--add-optimal", action="store_true",
+                    help="append the optimal plan to groups with no optimal success among the samples")
     a = ap.parse_args(argv)
 
     from plansmall.eval.run import HFBackend, VLLMBackend, build_prompts
@@ -124,7 +142,8 @@ def main(argv=None):
     prompts = [p for p in build_prompts(backend.tokenizer, scenes) for _ in range(a.k)]
     outputs = backend.generate(prompts, seed=a.seed + a.round, temperature=a.temperature, top_p=a.top_p,
                                max_new_tokens=a.max_new_tokens)
-    rows, samples, metrics = build_rows(scenes, outputs, a.k, a.n_keep, a.drop_unparseable, a.keep_step_errors)
+    rows, samples, metrics = build_rows(scenes, outputs, a.k, a.n_keep, a.drop_unparseable, a.keep_step_errors,
+                                        a.add_optimal)
     metrics.update({"round": a.round, "model": a.model, "difficulty": a.difficulty, "k": a.k,
                     "seeds": [scenes[0].seed, scenes[-1].seed], "temperature": a.temperature, "top_p": a.top_p})
 
