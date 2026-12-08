@@ -45,3 +45,20 @@ def sft(config: str = "training/configs/sft.yaml"):
         stop.set()
         ckpt_vol.commit()
         hf_cache.commit()
+
+
+@app.function(gpu=GPU, volumes=VOLUMES, timeout=60 * 60 * 6, secrets=secrets,
+              env={"HALO_IMAGE_NAME": HALO_IMAGE})
+def grpo(config: str = "training/configs/grpo_v1.yaml", run: str = "grpo_v1",
+         init_adapter: str = "sft/checkpoint-70", extra: str = ""):
+    """modal run --detach modal_app/train.py::grpo --config training/configs/grpo_v1.yaml [--extra "--rounds 1"]
+    A restart skips the rounds already DONE in /ckpts/<run>."""
+    stop = threading.Event()
+    threading.Thread(target=_periodic_commit, args=(stop,), daemon=True).start()
+    try:
+        _sh(shlex.join([sys.executable, "-m", "training.grpo_loop", "--config", config, "--run-dir", f"/ckpts/{run}",
+                        "--init-adapter", f"/ckpts/{init_adapter}", *shlex.split(extra)]))
+    finally:
+        stop.set()
+        ckpt_vol.commit()
+        hf_cache.commit()
