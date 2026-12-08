@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "model": "/ckpts/grpo_v3/round_03/policy",
+    "adapter": null,
+    "backend": "vllm",
+    "set": "test",
+    "n_scenes": 200,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "seed_offset": null,
+    "difficulties": [
+      "medium"
+    ],
+    "n_per_difficulty": 200,
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "git_commit": null,
+    "wall_time_s": 171.9,
+    "python": "3.12.3"
+  },
+  "metrics": {
+    "medium": {
+      "success_rate": {
+        "mean": 0.9133333333333334,
+        "std": 0.012583057392117928,
+        "per_seed": [
+          0.925,
+          0.9,
+          0.915
+        ]
+      },
+      "illegal_rate": {
+        "mean": 0.04666666666666667,
+        "std": 0.011547005383792512,
+        "per_seed": [
+          0.04,
+          0.06,
+          0.04
+        ]
+      },
+      "efficiency_ratio": {
+        "mean": 1.073468372744329,
+        "std": 0.0036483050760564477,
+        "per_seed": [
+          1.0694594594594595,
+          1.0743518518518518,
+          1.0765938069216756
+        ]
+      },
+      "tokens_per_plan": {
+        "mean": 63.89000000000001,
+        "std": 0.0736545993132793,
+        "per_seed": [
+          63.825,
+          63.875,
+          63.97
+        ]
+      },
+      "parse_rate": {
+        "mean": 0.98,
+        "std": 0.0,
+        "per_seed": [
+          0.98,
+          0.98,
+          0.98
+        ]
+      },
+      "n_scenes_per_seed": 200,
+      "seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    "all": {
+      "success_rate": {
+        "mean": 0.9133333333333334,
+        "std": 0.012583057392117928,
+        "per_seed": [
+          0.925,
+          0.9,
+          0.915
+        ]
+      },
+      "illegal_rate": {
+        "mean": 0.04666666666666667,
+        "std": 0.011547005383792512,
+        "per_seed": [
+          0.04,
+          0.06,
+          0.04
+        ]
+      },
+      "efficiency_ratio": {
+        "mean": 1.073468372744329,
+        "std": 0.0036483050760564477,
+        "per_seed": [
+          1.0694594594594595,
+          1.0743518518518518,
+          1.0765938069216756
+        ]
+      },
+      "tokens_per_plan": {
+        "mean": 63.89000000000001,
+        "std": 0.0736545993132793,
+        "per_seed": [
+          63.825,
+          63.875,
+          63.97
+        ]
+      },
+      "parse_rate": {
+        "mean": 0.98,
+        "std": 0.0,
+        "per_seed": [
+          0.98,
+          0.98,
+          0.98
+        ]
+      },
+      "n_scenes_per_seed": 200,
+      "seeds": [
+        0,
+        1,
+        2
+      ]
+    }
+  }
+}
