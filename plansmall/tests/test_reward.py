@@ -92,3 +92,15 @@ def test_coefficients_from_yaml(tmp_path):
     c = load_coefs(str(p))
     r = reward_components(SCENE, plan({"op": "move_to", "region": "center"}, *OPT), coefs=c)
     assert r["reward"] == pytest.approx(0.8)
+
+
+def test_reward_yaml_env_override(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    code = "from training.reward import load_coefs; print(load_coefs()['extra_action_coef'])"
+    env = {**os.environ, "PLANSMALL_REWARD_YAML": str(root / "training/configs/reward_noeff.yaml")}
+    out = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True, check=True)
+    assert float(out.stdout.strip()) == 0.0
