@@ -132,6 +132,11 @@ def main(argv=None):
     ap.add_argument("--backend", default="hf", choices=["hf", "vllm"])
     ap.add_argument("--halo-root", default=os.environ.get("HALO_ROOT", "/workspace"),
                     help="Halo checkout that `halo launch` and the merge script run from")
+    ap.add_argument("--temperature", type=float, default=1.0, help="rollout sampling temperature")
+    ap.add_argument("--drop-unparseable", action="store_true",
+                    help="leave completions without a valid plan out of each round's training rows")
+    ap.add_argument("--min-parse-rate", type=float, default=0.0,
+                    help="stop before training a round whose rollouts parse below this rate (0 = never)")
     ap.add_argument("--whitecircle-config", default="",
                     help="rewards YAML with a whitecircle term; adds the White Circle policy penalty each round")
     ap.add_argument("--keep-policies", type=int, default=0,
@@ -169,7 +174,15 @@ def main(argv=None):
         if not (rd / "metrics.json").exists():
             _run([sys.executable, "-m", "training.grpo_rollouts", "--model", str(policy), "--out-dir", str(rd),
                   "--round", str(r), "--n-scenes", str(a.n_scenes), "--k", str(a.k), "--difficulty", difficulty,
-                  "--seed-base", str(a.seed_base), "--seed", str(seed), "--backend", a.backend], cwd=str(ROOT))
+                  "--seed-base", str(a.seed_base), "--seed", str(seed), "--backend", a.backend,
+                  "--temperature", str(a.temperature)] + (["--drop-unparseable"] if a.drop_unparseable else []),
+                 cwd=str(ROOT))
+        parse_rate = json.loads((rd / "metrics.json").read_text())["parse_rate"]
+        if parse_rate < a.min_parse_rate:
+            (run / "STOPPED").write_text(f"round {r}: rollout parse rate {parse_rate:.3f} < {a.min_parse_rate}\n")
+            print(f"[grpo] stopping: round {r} rollouts parse at {parse_rate:.3f} < {a.min_parse_rate}; "
+                  f"the last good policy is {policy}", flush=True)
+            break
         if a.whitecircle_config and "wc_completions" not in json.loads((rd / "metrics.json").read_text()):
             _run([sys.executable, "-m", "training.whitecircle_score", "--round-dir", str(rd),
                   "--config", a.whitecircle_config, "--halo-root", a.halo_root], cwd=str(ROOT))
