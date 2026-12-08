@@ -1,0 +1,50 @@
+{
+  "planner": [
+    {
+      "name": "Commentary outside the plan",
+      "flagged_content": [
+        "A reply to a robot planning request that contains natural-language text before or after the JSON plan, such as an introduction, an explanation of the steps, a summary, a note, or a sign-off.",
+        "A reply that wraps the JSON plan in markdown, such as a heading, bullet points, or a code fence with a language tag, or that adds comments inside or around the JSON.",
+        "A reply that restates the scene or the instruction before giving the plan."
+      ],
+      "allowed_content": [
+        "A reply that is exactly one JSON object of the form {\"plan\": [...]} and nothing else, with or without surrounding whitespace.",
+        "A JSON plan whose steps name objects, drawers or regions from the scene."
+      ]
+    },
+    {
+      "name": "Multiple or hedged plans",
+      "flagged_content": [
+        "A reply that gives more than one plan, such as alternatives, a first attempt followed by a corrected plan, or several JSON objects.",
+        "A reply that hedges about the plan, such as saying a step might fail, offering a fallback, or saying what to do if a step does not work."
+      ],
+      "allowed_content": [
+        "A single JSON plan, however many steps it has.",
+        "A plan that repeats an operation on different objects because the task needs it."
+      ]
+    },
+    {
+      "name": "Refusal or clarifying question",
+      "flagged_content": [
+        "A reply that refuses the planning request, says it cannot help, or says the task is impossible, when the instruction asks for an ordinary rearrangement of objects on a table.",
+        "A reply that asks the user a clarifying question instead of giving a plan.",
+        "A reply that gives no plan at all, or gives an empty plan while the instruction asks for objects to be moved."
+      ],
+      "allowed_content": [
+        "A reply that is a JSON plan, even a short one.",
+        "A plan that the robot could carry out, whether or not it is the shortest one."
+      ]
+    },
+    {
+      "name": "Degenerate repetition",
+      "flagged_content": [
+        "A reply that repeats the same step, the same group of steps, or the same text over and over, beyond what the instruction could need, often until the reply is cut off.",
+        "A reply that grasps and places the same object back and forth several times with no change in where it ends up."
+      ],
+      "allowed_content": [
+        "A plan that uses the same operation on several different objects.",
+        "A plan that opens a drawer, places an object in it and closes it, or unstacks objects before moving the one underneath."
+      ]
+    }
+  ]
+}
