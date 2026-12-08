@@ -210,7 +210,7 @@ def extract_plan(plan_text: str):
         if not isinstance(step, dict):
             raise ValueError(f"step {n} is not an object")
         op = step.get("op")
-        if op not in OPS:
+        if not isinstance(op, str) or op not in OPS:  # a list or dict op is malformed, not a crash
             raise ValueError(f"step {n}: unknown op {op!r}")
         want = {"op", *OPS[op]}
         if set(step.keys()) != want:
