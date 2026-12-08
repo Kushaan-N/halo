@@ -137,6 +137,8 @@ def main(argv=None):
                     help="leave completions without a valid plan out of each round's training rows")
     ap.add_argument("--keep-step-errors", action="store_true",
                     help="with --drop-unparseable, keep well-formed plans whose steps break the schema")
+    ap.add_argument("--add-optimal", action="store_true",
+                    help="append the A* optimal plan to groups whose samples include no optimal success")
     ap.add_argument("--min-parse-rate", type=float, default=0.0,
                     help="stop before training a round whose rollouts parse below this rate (0 = never)")
     ap.add_argument("--whitecircle-config", default="",
@@ -178,7 +180,8 @@ def main(argv=None):
                   "--round", str(r), "--n-scenes", str(a.n_scenes), "--k", str(a.k), "--difficulty", difficulty,
                   "--seed-base", str(a.seed_base), "--seed", str(seed), "--backend", a.backend,
                   "--temperature", str(a.temperature)] + (["--drop-unparseable"] if a.drop_unparseable else [])
-                 + (["--keep-step-errors"] if a.keep_step_errors else []),
+                 + (["--keep-step-errors"] if a.keep_step_errors else [])
+                 + (["--add-optimal"] if a.add_optimal else []),
                  cwd=str(ROOT))
         parse_rate = json.loads((rd / "metrics.json").read_text())["parse_rate"]
         if parse_rate < a.min_parse_rate:
