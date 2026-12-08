@@ -30,12 +30,12 @@ def test_optimal_plan_gets_one():
 
 
 def test_one_extra_action():
-    assert reward(SCENE, plan({"op": "move_to", "region": "center"}, *OPT)) == pytest.approx(0.95)
+    assert reward(SCENE, plan({"op": "move_to", "region": "center"}, *OPT)) == pytest.approx(1.0 - load_coefs()["extra_action_coef"])
 
 
 def test_three_extra_actions():
     mv = {"op": "move_to", "region": "left"}
-    assert reward(SCENE, plan(mv, *OPT[:3], mv, *OPT[3:], mv)) == pytest.approx(1.0 - 3 * 0.05)
+    assert reward(SCENE, plan(mv, *OPT[:3], mv, *OPT[3:], mv)) == pytest.approx(1.0 - 3 * load_coefs()["extra_action_coef"])
 
 
 def test_illegal_action():
@@ -69,7 +69,7 @@ def test_empty_plan():
 def test_illegal_after_success_steps_counts_illegal():
     # goal already reached, then an illegal grasp (gripper holds green_cube? no: grasp a drawer)
     r = reward_components(SCENE, plan(*OPT, G("grasp", "red_drawer")))
-    assert not r["success"] and r["reward"] == pytest.approx(-0.5 - 0.05)
+    assert not r["success"] and r["reward"] == pytest.approx(-0.5 - load_coefs()["extra_action_coef"])
 
 
 def test_components_sum_and_names():
