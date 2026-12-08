@@ -84,3 +84,25 @@ def whitecircle_score(round_dir: str, config: str = "training/configs/whitecircl
                         "--config", config]))
     finally:
         ckpt_vol.commit()
+
+
+@app.function(volumes=VOLUMES, timeout=60 * 60, secrets=secrets)
+def hf_push(path: str = "", repo_id: str = "", repo_type: str = "model", private: bool = True, card: str = "",
+            whoami: bool = False):
+    """modal run modal_app/train.py::hf_push --whoami
+    modal run modal_app/train.py::hf_push --path grpo_v4/round_03/policy --repo-id <user>/<name> [--no-private]
+    Uploads /ckpts/<path> (or /data/<path> for datasets) to the Hub with HF_TOKEN; --card is a repo file used as
+    README.md. Upload only when the humans say so (CLAUDE.md rule 12)."""
+    from huggingface_hub import HfApi
+    api = HfApi()
+    if whoami:
+        print("hub user:", api.whoami()["name"], flush=True)
+        return
+    root = "/ckpts" if repo_type == "model" else "/data"
+    api.create_repo(repo_id, repo_type=repo_type, private=private, exist_ok=True)
+    api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=f"{root}/{path}",
+                      ignore_patterns=["*.pt", "optimizer*", "rng_state*", "trainer_state.json"])
+    if card:
+        api.upload_file(repo_id=repo_id, repo_type=repo_type, path_or_fileobj=f"/repo/{card}",
+                        path_in_repo="README.md")
+    print("uploaded", f"https://huggingface.co/{'' if repo_type == 'model' else 'datasets/'}{repo_id}", flush=True)
