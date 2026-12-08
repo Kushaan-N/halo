@@ -72,6 +72,17 @@ def merge(adapter_dir: Path, out_dir: Path, halo_root: str, fallback_tokenizer: 
         raise RuntimeError(f"merge left no loadable checkpoint in {out_dir}")
 
 
+def curriculum(spec: str) -> list[str]:
+    """'medium:4,hard:6' -> ['medium'] * 4 + ['hard'] * 6."""
+    out = []
+    for part in spec.split(","):
+        name, n = part.strip().split(":")
+        if name not in ("easy", "medium", "hard"):
+            raise ValueError(f"curriculum difficulty {name!r} is not a training difficulty")
+        out += [name] * int(n)
+    return out
+
+
 def final_adapter(train_dir: Path) -> Path | None:
     cands = [d for d in train_dir.glob("checkpoint-*") if (d / "adapter_config.json").exists()]
     if cands:
@@ -114,6 +125,9 @@ def main(argv=None):
     ap.add_argument("--n-scenes", type=int, default=256)
     ap.add_argument("--k", type=int, default=8)
     ap.add_argument("--difficulty", default="medium")
+    ap.add_argument("--curriculum", default="",
+                    help="difficulty per round as name:rounds pairs, e.g. medium:4,hard:6 (overrides --difficulty "
+                         "and --rounds)")
     ap.add_argument("--seed-base", type=int, default=100_000)
     ap.add_argument("--backend", default="hf", choices=["hf", "vllm"])
     ap.add_argument("--halo-root", default=os.environ.get("HALO_ROOT", "/workspace"),
@@ -143,7 +157,8 @@ def main(argv=None):
             adapter = Path(a.init_adapter) if os.path.isabs(a.init_adapter) else ROOT / a.init_adapter
             merge(adapter, policy, a.halo_root, fallback_tokenizer=None)
 
-    for r in range(a.rounds):
+    schedule = curriculum(a.curriculum) if a.curriculum else [a.difficulty] * a.rounds
+    for r, difficulty in enumerate(schedule):
         rd = run / f"round_{r:02d}"
         if (rd / "DONE").exists():
             policy = rd / "policy" if _is_policy(rd / "policy") else policy
@@ -153,7 +168,7 @@ def main(argv=None):
 
         if not (rd / "metrics.json").exists():
             _run([sys.executable, "-m", "training.grpo_rollouts", "--model", str(policy), "--out-dir", str(rd),
-                  "--round", str(r), "--n-scenes", str(a.n_scenes), "--k", str(a.k), "--difficulty", a.difficulty,
+                  "--round", str(r), "--n-scenes", str(a.n_scenes), "--k", str(a.k), "--difficulty", difficulty,
                   "--seed-base", str(a.seed_base), "--seed", str(seed), "--backend", a.backend], cwd=str(ROOT))
         if a.whitecircle_config and "wc_completions" not in json.loads((rd / "metrics.json").read_text()):
             _run([sys.executable, "-m", "training.whitecircle_score", "--round-dir", str(rd),
@@ -178,7 +193,8 @@ def main(argv=None):
         t_merge = time.time() - t0 - t_roll - t_train
 
         metrics = json.loads((rd / "metrics.json").read_text())
-        line = {"round": r, **{k: v for k, v in metrics.items() if k != "model"}, "policy": str(policy),
+        line = {"round": r, "difficulty": difficulty, **{k: v for k, v in metrics.items() if k != "model"},
+                "policy": str(policy),
                 "trainer": trainer_summary(rd / "train.log"),
                 "seconds": {"rollouts": round(t_roll), "train": round(t_train), "merge": round(t_merge)}}
         with open(run / "grpo_log.jsonl", "a") as f:
