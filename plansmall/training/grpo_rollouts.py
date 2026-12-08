@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 from pathlib import Path
 
@@ -32,18 +33,31 @@ def round_seeds(seed_base: int, rnd: int, n_scenes: int) -> list[int]:
     return seeds
 
 
-def build_rows(scenes, outputs, k: int, n_keep: int = 0, drop_unparseable: bool = False):
+_STEP_SCHEMA_ERROR = re.compile(r"^unparseable: step \d+: ")
+
+
+def is_step_schema_error(first_error: str | None) -> bool:
+    """A well-formed {"plan": [...]} whose steps use a wrong op or wrong keys (e.g. push with "target"): its -1
+    reward teaches the step schema, unlike text that is not a plan object at all."""
+    return bool(first_error) and bool(_STEP_SCHEMA_ERROR.match(first_error))
+
+
+def build_rows(scenes, outputs, k: int, n_keep: int = 0, drop_unparseable: bool = False,
+               keep_step_errors: bool = False):
     """outputs: (text, n_tokens) per completion, scene-major (scene 0's K samples first).
 
     drop_unparseable leaves completions without a valid plan out of the training rows (a scene left with none is
     dropped), while the metrics still count every completion: training on them pushes down the format tokens they
-    share with valid plans."""
+    share with valid plans. keep_step_errors keeps the well-formed plans with step-level schema errors in training.
+    """
     assert len(outputs) == len(scenes) * k, (len(outputs), len(scenes), k)
     rows, samples, comps = [], [], []
     for i, scene in enumerate(scenes):
         group = outputs[i * k:(i + 1) * k]
         cs = [reward_components(scene, text) for text, _ in group]
-        keep = [j for j, c in enumerate(cs) if not (drop_unparseable and c["shaping"]["unparseable"] < 0)]
+        keep = [j for j, c in enumerate(cs)
+                if not (drop_unparseable and c["shaping"]["unparseable"] < 0
+                        and not (keep_step_errors and is_step_schema_error(c["first_error"])))]
         if keep:
             rows.append({
                 "prompt": [{"role": "user", "content": scene.to_prompt()}],
@@ -98,6 +112,8 @@ def main(argv=None):
     ap.add_argument("--n-keep", type=int, default=200)
     ap.add_argument("--drop-unparseable", action="store_true",
                     help="leave completions without a valid plan out of the training rows")
+    ap.add_argument("--keep-step-errors", action="store_true",
+                    help="with --drop-unparseable, keep well-formed plans with step-level schema errors")
     a = ap.parse_args(argv)
 
     from plansmall.eval.run import HFBackend, VLLMBackend, build_prompts
@@ -108,7 +124,7 @@ def main(argv=None):
     prompts = [p for p in build_prompts(backend.tokenizer, scenes) for _ in range(a.k)]
     outputs = backend.generate(prompts, seed=a.seed + a.round, temperature=a.temperature, top_p=a.top_p,
                                max_new_tokens=a.max_new_tokens)
-    rows, samples, metrics = build_rows(scenes, outputs, a.k, a.n_keep, a.drop_unparseable)
+    rows, samples, metrics = build_rows(scenes, outputs, a.k, a.n_keep, a.drop_unparseable, a.keep_step_errors)
     metrics.update({"round": a.round, "model": a.model, "difficulty": a.difficulty, "k": a.k,
                     "seeds": [scenes[0].seed, scenes[-1].seed], "temperature": a.temperature, "top_p": a.top_p})
 
