@@ -1,7 +1,7 @@
 # GRPO reward (CLAUDE.md section 4):
 #   r = success - extra_action_coef * max(0, extra_actions) - illegal_coef * illegal - unparseable_coef * unparseable
 success_coef: 1.0
-extra_action_coef: 0.05
+extra_action_coef: 0.15
 illegal_coef: 0.5
 unparseable_coef: 1.0
 # White Circle policy penalty (training/whitecircle_score.py), used only with --whitecircle-config:
