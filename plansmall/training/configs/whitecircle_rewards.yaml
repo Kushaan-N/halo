@@ -8,6 +8,7 @@ rewards:
   - source: whitecircle
     name: planner
     weight: 1.0
-    environment_id: FILL_ME
-    policies: []
-    max_concurrency: 4
+    environment_id: 8e3e8f9c-f19a-49c5-8509-a42853a725f3  # whiteHaloComp
+    policies: [144def08-7ddb-458c-86ef-681c468cf8a3, 7b0ea592-f918-44ad-a71f-3c2e4a7aa7fb, 4edd1149-ad80-49d5-ae85-8c3d89209eb3, 4f387cc4-a365-4db7-bfd5-19f15d730f52]
+    max_concurrency: 1   # the project is rate-limited per second; Halo paces and resends
+    max_retries: 10
