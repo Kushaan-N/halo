@@ -4,3 +4,6 @@ success_coef: 1.0
 extra_action_coef: 0.05
 illegal_coef: 0.5
 unparseable_coef: 1.0
+# White Circle policy penalty (training/whitecircle_score.py), used only with --whitecircle-config:
+#   r -= whitecircle_coef * (1 - fraction of the planner policies not violated)
+whitecircle_coef: 0.25
