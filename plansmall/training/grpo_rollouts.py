@@ -32,18 +32,24 @@ def round_seeds(seed_base: int, rnd: int, n_scenes: int) -> list[int]:
     return seeds
 
 
-def build_rows(scenes, outputs, k: int, n_keep: int = 0):
-    """outputs: (text, n_tokens) per completion, scene-major (scene 0's K samples first)."""
+def build_rows(scenes, outputs, k: int, n_keep: int = 0, drop_unparseable: bool = False):
+    """outputs: (text, n_tokens) per completion, scene-major (scene 0's K samples first).
+
+    drop_unparseable leaves completions without a valid plan out of the training rows (a scene left with none is
+    dropped), while the metrics still count every completion: training on them pushes down the format tokens they
+    share with valid plans."""
     assert len(outputs) == len(scenes) * k, (len(outputs), len(scenes), k)
     rows, samples, comps = [], [], []
     for i, scene in enumerate(scenes):
         group = outputs[i * k:(i + 1) * k]
         cs = [reward_components(scene, text) for text, _ in group]
-        rows.append({
-            "prompt": [{"role": "user", "content": scene.to_prompt()}],
-            "completions": [[{"role": "assistant", "content": text}] for text, _ in group],
-            "rewards": [c["reward"] for c in cs],
-        })
+        keep = [j for j, c in enumerate(cs) if not (drop_unparseable and c["shaping"]["unparseable"] < 0)]
+        if keep:
+            rows.append({
+                "prompt": [{"role": "user", "content": scene.to_prompt()}],
+                "completions": [[{"role": "assistant", "content": group[j][0]}] for j in keep],
+                "rewards": [cs[j]["reward"] for j in keep],
+            })
         for (text, ntok), c in zip(group, cs):
             comps.append((c, ntok))
             if len(samples) < n_keep:
@@ -51,7 +57,10 @@ def build_rows(scenes, outputs, k: int, n_keep: int = 0):
                                 "output": text, "n_tokens": ntok, "reward": c["reward"], "success": c["success"],
                                 "n_actions": c["n_actions"], "extra_actions": c["extra_actions"],
                                 "first_error": c["first_error"]})
-    return rows, samples, summarize(rows, comps)
+    metrics = summarize(rows, comps)
+    metrics["n_groups_sampled"] = len(scenes)
+    metrics["n_train_completions"] = sum(len(r["rewards"]) for r in rows)
+    return rows, samples, metrics
 
 
 def summarize(rows, comps) -> dict:
@@ -87,6 +96,8 @@ def main(argv=None):
     ap.add_argument("--batch-size", type=int, default=128)
     ap.add_argument("--backend", default="hf", choices=["hf", "vllm"])
     ap.add_argument("--n-keep", type=int, default=200)
+    ap.add_argument("--drop-unparseable", action="store_true",
+                    help="leave completions without a valid plan out of the training rows")
     a = ap.parse_args(argv)
 
     from plansmall.eval.run import HFBackend, VLLMBackend, build_prompts
@@ -97,7 +108,7 @@ def main(argv=None):
     prompts = [p for p in build_prompts(backend.tokenizer, scenes) for _ in range(a.k)]
     outputs = backend.generate(prompts, seed=a.seed + a.round, temperature=a.temperature, top_p=a.top_p,
                                max_new_tokens=a.max_new_tokens)
-    rows, samples, metrics = build_rows(scenes, outputs, a.k, a.n_keep)
+    rows, samples, metrics = build_rows(scenes, outputs, a.k, a.n_keep, a.drop_unparseable)
     metrics.update({"round": a.round, "model": a.model, "difficulty": a.difficulty, "k": a.k,
                     "seeds": [scenes[0].seed, scenes[-1].seed], "temperature": a.temperature, "top_p": a.top_p})
 
