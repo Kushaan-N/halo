@@ -66,9 +66,21 @@ def grpo(config: str = "training/configs/grpo_v1.yaml", run: str = "grpo_v1",
 
 @app.function(volumes=VOLUMES, timeout=60 * 10, secrets=secrets)
 def whitecircle_policies(environment_id: str, policies: str = "training/configs/whitecircle_policies.json",
-                         dry_run: bool = False):
+                         dry_run: bool = False, region: str = ""):
     """modal run modal_app/train.py::whitecircle_policies --environment-id <id> [--dry-run]
     Creates the policies in the White Circle environment and prints the rewards: block for whitecircle_rewards.yaml."""
     cmd = ["halo", "run", "create-whitecircle-policies", "--environment-id", environment_id,
-           "--policies", f"/repo/{policies}"] + (["--dry-run"] if dry_run else [])
+           "--policies", f"/repo/{policies}"] + (["--dry-run"] if dry_run else []) \
+        + (["--region", region] if region else [])
     _sh(shlex.join(cmd))
+
+
+@app.function(volumes=VOLUMES, timeout=60 * 60, secrets=secrets)
+def whitecircle_score(round_dir: str, config: str = "training/configs/whitecircle_rewards.yaml"):
+    """modal run modal_app/train.py::whitecircle_score --round-dir grpo_smoke/round_00
+    Adds the White Circle penalty to an existing round's rollouts (training.whitecircle_score)."""
+    try:
+        _sh(shlex.join([sys.executable, "-m", "training.whitecircle_score", "--round-dir", f"/ckpts/{round_dir}",
+                        "--config", config]))
+    finally:
+        ckpt_vol.commit()
