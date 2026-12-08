@@ -6,7 +6,9 @@ merge, repeat. Runs inside the Halo training image on one GPU; Modal only launch
 
 Layout of --run-dir:
   policy_init/              the SFT adapter merged into its base (merge_peft_adapters.py): round 0's policy
-  round_NN/rollouts.jsonl   training.grpo_rollouts output (also samples.jsonl, metrics.json)
+  round_NN/rollouts.jsonl   training.grpo_rollouts output (also samples.jsonl, metrics.json); with
+                            --whitecircle-config, training.whitecircle_score adds the policy penalty
+                            (simulator-only rewards stay in rollouts_sim.jsonl)
   round_NN/grpo.yaml        the resolved Halo config for this round
   round_NN/train/           Halo offline GRPO output_dir (a fresh LoRA on top of the round's policy)
   round_NN/policy/          that LoRA merged into the round's policy: the next round's policy
@@ -116,6 +118,8 @@ def main(argv=None):
     ap.add_argument("--backend", default="hf", choices=["hf", "vllm"])
     ap.add_argument("--halo-root", default=os.environ.get("HALO_ROOT", "/workspace"),
                     help="Halo checkout that `halo launch` and the merge script run from")
+    ap.add_argument("--whitecircle-config", default="",
+                    help="rewards YAML with a whitecircle term; adds the White Circle policy penalty each round")
     ap.add_argument("--keep-policies", type=int, default=3,
                     help="merged policies to keep (older round_NN/policy dirs are deleted; 0 keeps all)")
     a = ap.parse_args(argv)
@@ -151,6 +155,9 @@ def main(argv=None):
             _run([sys.executable, "-m", "training.grpo_rollouts", "--model", str(policy), "--out-dir", str(rd),
                   "--round", str(r), "--n-scenes", str(a.n_scenes), "--k", str(a.k), "--difficulty", a.difficulty,
                   "--seed-base", str(a.seed_base), "--seed", str(seed), "--backend", a.backend], cwd=str(ROOT))
+        if a.whitecircle_config and "wc_completions" not in json.loads((rd / "metrics.json").read_text()):
+            _run([sys.executable, "-m", "training.whitecircle_score", "--round-dir", str(rd),
+                  "--config", a.whitecircle_config, "--halo-root", a.halo_root], cwd=str(ROOT))
         t_roll = time.time() - t0
 
         train = rd / "train"
