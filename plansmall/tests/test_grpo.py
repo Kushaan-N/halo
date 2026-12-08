@@ -93,3 +93,14 @@ def test_keep_step_errors_keeps_wrong_key_push_but_drops_junk():
     assert is_step_schema_error("unparseable: step 0: keys for push must be ['obj', 'op', 'region']")
     assert not is_step_schema_error("unparseable: step 0 is not an object")
     assert not is_step_schema_error("unparseable: no JSON object found") and not is_step_schema_error(None)
+
+
+def test_add_optimal_appends_plan_only_when_no_optimal_sample():
+    from training.grpo_rollouts import optimal_completion
+    s = generate(100_000, "medium")
+    good = (_opt(s), 50)
+    junk = ("junk", 2)
+    rows, _, m = build_rows([s, s], [good, junk, junk, junk], 2, add_optimal=True)
+    assert len(rows[0]["rewards"]) == 2  # already has an optimal success: nothing added
+    assert rows[1]["completions"][-1][0]["content"] == optimal_completion(s) and rows[1]["rewards"] == [-1.0, -1.0, 1.0]
+    assert m["n_optimal_added"] == 1 and m["n_completions"] == 4  # metrics count samples only
