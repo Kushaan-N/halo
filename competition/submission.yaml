@@ -28,7 +28,7 @@ track: "ft-hf"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: [modal, openrouter]
+partner_tracks: [modal, openrouter, white-circle]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "PlanSmall: a 4B tabletop robot task planner post-trained with Halo SFT and GRPO against a symbolic simulator"
@@ -54,11 +54,11 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "bash -c 'cd plansmall && python -m plansmall.eval.run --model Kushaan-N/plansmall-qwen3-4b --split test --seeds 0 1 2 --out results/rerun'"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 6     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,29 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "task success rate on the 2,000-scene fixed test set (500 each easy, medium, hard, heldout), verified by the symbolic simulator"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "fraction of scenes"
+  baseline: 0.241    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.841       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 0
+  conditions: "sampling temperature 0.7, top_p 0.95, max_new_tokens 512, one sample per scene per seed, sampling seeds 0 1 2, vLLM, same settings for base and fine-tuned"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "test easy success", baseline: 0.687, value: 1.000}
+    - {label: "test medium success", baseline: 0.263, value: 0.973}
+    - {label: "test hard success", baseline: 0.006, value: 0.832}
+    - {label: "test heldout success", baseline: 0.008, value: 0.557}
+    - {label: "test illegal-action rate (lower is better)", baseline: 0.650, value: 0.120}
+    - {label: "test actions per successful plan / optimal (lower is better)", baseline: 2.006, value: 1.102}
+    - {label: "test output tokens per plan (lower is better)", baseline: 135.9, value: 88.4}
+    - {label: "test parse rate", baseline: 0.991, value: 0.999}
+    - {label: "fresh 2,000 scenes (seeds from 2,000,000) success", baseline: 0.233, value: 0.847}
+    - {label: "fresh heldout success", baseline: 0.009, value: 0.594}
+  # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -104,13 +115,13 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  recipe: "plansmall/training/configs/grpo_v4.yaml"            # path of the Halo config you trained with
+  command: "cd plansmall && bash training/reproduce_final.sh"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  dataset_code: "plansmall/training/data_gen/make_sft.py"      # path of the code that generated it
+  generated_with: ["openrouter: meta-llama/llama-3.3-70b-instruct", "openrouter: qwen/qwen-2.5-72b-instruct"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "cd plansmall && python -m plansmall.eval.run --model <model> --split test --seeds 0 1 2 --out results/<tag>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "plansmall/data/eval/test.jsonl (2,000 fixed scenes, seeds 1,000,000 to 1,001,999); fresh scenes: --fresh --n 2000 --seed-offset 2000000"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
