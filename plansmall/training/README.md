@@ -52,3 +52,31 @@ python -m plansmall.eval.run --model Qwen/Qwen3-4B-Instruct-2507 --adapter ckpts
 `training/reward.py`: `reward(scene_dict, completion_text) -> float`, coefficients in `configs/reward.yaml`.
 `reward_components` returns the same value split as `objective` (success, in [0, 1]) and `shaping`
 (efficiency, illegal, unparseable penalties), the form Halo's environment GRPO grade takes.
+
+## GRPO (A6)
+
+Iterated offline GRPO, since Halo's online and environment GRPO need a rollout server in its own container
+(human-docs/modal.md, "Online and environmental GRPO"). Each round, on one GPU in the Halo hopper image:
+
+1. `training.grpo_rollouts`: 8 samples per scene (temperature 1.0) from the current policy on 256 new medium
+   training scenes (seeds from 100,000 up, a new block per round), each scored with `training/reward.py`, written as
+   offline GRPO rows (`prompt`, `completions`, `rewards`).
+2. `halo launch grpo/offline` with `configs/grpo_v1.yaml`: a fresh LoRA on the round's policy, z-normalized group
+   advantages, k3 KL (`kl_beta: 0.05`) to the round's policy, groups with one shared reward dropped.
+3. `scripts/after_training/merge_peft_adapters.py`: the LoRA merged into the next round's policy.
+
+Round 0's policy is the SFT adapter merged into the base model.
+
+```bash
+# Modal (H100); a restart skips finished rounds
+modal run --detach modal_app/train.py::grpo --config training/configs/grpo_v1.yaml --extra "--rounds 10"
+modal volume get plansmall-ckpts grpo_v1/grpo_log.jsonl ./results/grpo_v1/
+
+# Plain, inside the Halo hopper image, from this project's directory
+python -m training.grpo_loop --config training/configs/grpo_v1.yaml --run-dir ckpts/grpo_v1 \
+    --init-adapter ckpts/sft/checkpoint-70 --rounds 10 --halo-root /workspace
+```
+
+`grpo_log.jsonl` has one line per round: rollout mean reward, success, illegal and parse rates, tokens, the share of
+groups with reward spread, the trainer's last logged loss and KL, and the seconds per step. The final policy is
+`<run-dir>/round_09/policy`, a full checkpoint that `plansmall.eval.run --model` loads directly.
