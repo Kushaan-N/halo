@@ -69,6 +69,7 @@ secrets = [
     modal.Secret.from_name("huggingface"),  # HF_TOKEN
     modal.Secret.from_name("llm-apis"),     # OPENROUTER_API_KEY (A3 paraphrasing)
     modal.Secret.from_name("nebius"),       # NEBIUS_API_KEY
+    modal.Secret.from_name("whitecircle"),  # WHITECIRCLE_API_KEY (GRPO policy reward)
 ]
 
 
