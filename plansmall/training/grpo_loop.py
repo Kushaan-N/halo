@@ -135,6 +135,8 @@ def main(argv=None):
     ap.add_argument("--temperature", type=float, default=1.0, help="rollout sampling temperature")
     ap.add_argument("--drop-unparseable", action="store_true",
                     help="leave completions without a valid plan out of each round's training rows")
+    ap.add_argument("--keep-step-errors", action="store_true",
+                    help="with --drop-unparseable, keep well-formed plans whose steps break the schema")
     ap.add_argument("--min-parse-rate", type=float, default=0.0,
                     help="stop before training a round whose rollouts parse below this rate (0 = never)")
     ap.add_argument("--whitecircle-config", default="",
@@ -175,7 +177,8 @@ def main(argv=None):
             _run([sys.executable, "-m", "training.grpo_rollouts", "--model", str(policy), "--out-dir", str(rd),
                   "--round", str(r), "--n-scenes", str(a.n_scenes), "--k", str(a.k), "--difficulty", difficulty,
                   "--seed-base", str(a.seed_base), "--seed", str(seed), "--backend", a.backend,
-                  "--temperature", str(a.temperature)] + (["--drop-unparseable"] if a.drop_unparseable else []),
+                  "--temperature", str(a.temperature)] + (["--drop-unparseable"] if a.drop_unparseable else [])
+                 + (["--keep-step-errors"] if a.keep_step_errors else []),
                  cwd=str(ROOT))
         parse_rate = json.loads((rd / "metrics.json").read_text())["parse_rate"]
         if parse_rate < a.min_parse_rate:
