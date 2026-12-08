@@ -1,0 +1,13 @@
+# White Circle policy term for GRPO (agent-docs/training-methods/grpo/rewards/whitecircle.md).
+# Read by Halo's scripts/before_training/score_offline_grpo.py through training/whitecircle_score.py.
+# environment_id and policies come from `halo run create-whitecircle-policies --environment-id <id>
+#   --policies training/configs/whitecircle_policies.json` (modal_app/train.py::whitecircle_policies).
+# Weight 1, so each completion's value is its score: the fraction of the four policies it does not violate.
+# The penalty's size in the GRPO reward is whitecircle_coef in reward.yaml.
+rewards:
+  - source: whitecircle
+    name: planner
+    weight: 1.0
+    environment_id: FILL_ME
+    policies: []
+    max_concurrency: 4
