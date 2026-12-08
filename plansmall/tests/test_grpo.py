@@ -69,3 +69,13 @@ def test_curriculum_schedule():
     assert curriculum("medium:2,hard:3") == ["medium"] * 2 + ["hard"] * 3
     with pytest.raises(ValueError):
         curriculum("heldout:2")
+
+
+def test_drop_unparseable_keeps_metrics_over_all():
+    scenes = [generate(100_000 + i, "medium") for i in range(2)]
+    good = (_opt(scenes[0]), 50)
+    outputs = [good, ("junk", 2), good, ("junk", 2)] + [("junk", 2)] * 4
+    rows, _, m = build_rows(scenes, outputs, 4, drop_unparseable=True)
+    assert len(rows) == 1 and rows[0]["rewards"] == [1.0, 1.0]  # scene 1 had no valid plan
+    assert m["n_completions"] == 8 and m["parse_rate"] == pytest.approx(2 / 8)
+    assert m["n_train_completions"] == 2 and m["n_groups_sampled"] == 2
