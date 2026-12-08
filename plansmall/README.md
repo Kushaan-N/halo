@@ -42,6 +42,26 @@ modal run modal_app/evaluate.py --model Qwen/Qwen3-4B-Instruct-2507 --tag base
 modal volume get plansmall-results base/ ./results/base/
 ```
 
+## Judges' path dry run (B7)
+
+`modal_app/dryrun.py` runs the tests and `run.command` from `competition/submission.yaml` on a `git archive` export
+inside the raw Halo eval image: no `pip install`, no project image layers, no model cache.
+
+```bash
+git -C .. archive HEAD | tar -x -C /tmp/clean
+CLEAN_DIR=/tmp/clean modal run modal_app/dryrun.py
+```
+
+Without Modal, the same steps inside `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0` on one H100:
+
+```bash
+cd plansmall && python -m pytest -q
+python -m plansmall.eval.run --model ohthatjeff/plansmall-qwen3-4b --split test --seeds 0 1 2 --out results/rerun
+```
+
+Measured 2026-12-08 on H100: 165 tests passed in 32 s; the eval took 198 s including the model download and gave
+success 0.841 (the same as `results/grpo_v4_03_test`).
+
 ## Modal setup check
 
 ```bash
