@@ -1,0 +1,65 @@
+{
+  "config": {
+    "model_name_or_path": "Qwen/Qwen3-4B-Instruct-2507",
+    "dataset": [
+      "placeholder.jsonl"
+    ],
+    "advantage_method": "z_norm",
+    "policy_gradient_formulation": "reinforce",
+    "loss_type": "dapo",
+    "kl_beta": 0.05,
+    "drop_degenerate_groups": true,
+    "max_prompt_length": 1536,
+    "max_completion_length": 512,
+    "use_peft": true,
+    "lora_r": 64,
+    "lora_alpha": 128,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "seed": 0,
+    "num_train_epochs": 1.0,
+    "per_device_train_batch_size": 8,
+    "gradient_accumulation_steps": 8,
+    "gradient_checkpointing_kwargs": {
+      "use_reentrant": false
+    },
+    "learning_rate": 2e-05,
+    "lr_scheduler_type": "constant",
+    "warmup_steps": 0,
+    "output_dir": "ckpts/grpo_v1/round_00/train",
+    "save_strategy": "epoch",
+    "save_only_model": true,
+    "eval_strategy": "no",
+    "generate_eval_examples": false,
+    "logging_steps": 1,
+    "logging_first_step": true,
+    "report_to": "none",
+    "remove_unused_columns": false
+  },
+  "config_path": "training/configs/grpo_v1.yaml",
+  "loop_args": {
+    "config": "training/configs/grpo_v1.yaml",
+    "run_dir": "/ckpts/grpo_v1",
+    "init_adapter": "/ckpts/sft/checkpoint-70",
+    "init_policy": "",
+    "rounds": 10,
+    "n_scenes": 256,
+    "k": 8,
+    "difficulty": "medium",
+    "seed_base": 100000,
+    "backend": "hf",
+    "halo_root": "/workspace",
+    "keep_policies": 3
+  },
+  "seed": 0,
+  "git_commit": null,
+  "halo_image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "gpu": "NVIDIA H100 80GB HBM3"
+}
