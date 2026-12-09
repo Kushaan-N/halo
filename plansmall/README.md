@@ -59,8 +59,8 @@ cd plansmall && python -m pytest -q
 python -m plansmall.eval.run --model ohthatjeff/plansmall-qwen3-4b --split test --seeds 0 1 2 --out results/rerun
 ```
 
-Measured 2026-12-08 on H100: 165 tests passed in 32 s; the eval took 198 s including the model download and gave
-success 0.841 (the same as `results/grpo_v4_03_test`).
+Measured 2026-12-09 on H100 with the final model (run 9): 165 tests passed in 29 s; the eval took 171 s including the
+model download and gave success 0.856 (`results/grpo_v9_03_test`: 0.857; hard, illegal rate and efficiency match).
 
 ## Modal setup check
 
