@@ -25,6 +25,11 @@ redacted, is in `trajectories.tar.gz` at the repo root (`agent/raw/`).
 9. Manifest and SUBMISSION.md filled from measured numbers; `training/reproduce_final.sh` retrains the model.
 10. B7: `modal_app/dryrun.py` runs tests and `run.command` from a `git archive` export inside the raw Halo vLLM
     image, without installs or a model cache.
+11. Improvements after the human asked for more: failures on hard and heldout were mostly stack tracking (grasp an
+    object with something on it, place on an occupied object). Hard-focused continuation from run 4: run 7 (4 hard
+    rounds) 0.846, run 8 (512 scenes per round) 0.827, run 9 (from run 7, hard x3 then medium) 0.857, run 10 (from
+    run 9) 0.850. Run 9 is the submission: fresh 0.865, heldout fresh 0.646; general check IFEval 0.751 (base 0.828),
+    MMLU 0.693, GSM8K 0.865. Public checkpoint replaced with run 9; the dry run from the Hub gave 0.856.
 
 ## Problems and fixes
 - Halo offline GRPO with KL only to the previous round drifted the output format over rounds (parse 0.999 to 0.60
