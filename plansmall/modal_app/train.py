@@ -100,8 +100,9 @@ def hf_push(path: str = "", repo_id: str = "", repo_type: str = "model", private
         return
     root = "/ckpts" if repo_type == "model" else "/data"
     api.create_repo(repo_id, repo_type=repo_type, private=private, exist_ok=True)
-    api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=f"{root}/{path}",
-                      ignore_patterns=["*.pt", "optimizer*", "rng_state*", "trainer_state.json"])
+    if path:  # an empty --path updates only the card
+        api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=f"{root}/{path}",
+                          ignore_patterns=["*.pt", "optimizer*", "rng_state*", "trainer_state.json"])
     if card:
         api.upload_file(repo_id=repo_id, repo_type=repo_type, path_or_fileobj=f"/repo/{card}",
                         path_in_repo="README.md")
