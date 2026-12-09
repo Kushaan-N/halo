@@ -1,0 +1,58 @@
+# GRPO run 9: 4 rounds from run 7 round 3 (hard x3, then medium to hold medium success); run 4's loop flags.
+# Loop flags: --init-policy run7 round_03 --curriculum hard:3,medium:1 --n-scenes 256 --seed-base 720000 --temperature 0.7 --drop-unparseable --keep-step-errors --min-parse-rate 0.9, White Circle on
+# training/grpo_loop.py runs one Halo offline GRPO pass per round on that round's on-policy rollouts and fills in,
+# per round: model_name_or_path (the round's merged policy), dataset (its rollouts.jsonl), output_dir and seed.
+# Launch: python -m training.grpo_loop --config training/configs/grpo_v4.yaml (see training/README.md).
+
+# --- Model (overridden per round) ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+
+# --- Dataset (overridden per round): rows of prompt / completions / rewards, 8 completions per scene ---
+dataset:
+- placeholder.jsonl
+
+# --- Offline GRPO ---
+advantage_method: z_norm               # (r - mean) / std within each group of 8, the GRPO normalization
+policy_gradient_formulation: prob_weighted  # -(pi * A): the conservative form; run 1 used reinforce and drifted
+loss_type: dapo
+kl_beta: 0.1                           # k3 KL to the round's policy (adapter disabled); 0.05 in runs 1 and 2
+drop_degenerate_groups: true           # groups with one shared reward carry no advantage
+max_prompt_length: 1536
+max_completion_length: 512
+
+# --- LoRA (fresh each round, merged into the next round's policy) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+seed: 0
+num_train_epochs: 1.0
+per_device_train_batch_size: 8
+gradient_accumulation_steps: 8         # 64 completions (8 groups) per optimizer step
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-05
+lr_scheduler_type: constant
+warmup_steps: 0
+
+# --- Output (overridden per round) ---
+output_dir: ckpts/grpo_v4/round_00/train
+save_strategy: epoch
+save_only_model: true
+eval_strategy: "no"
+generate_eval_examples: false
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
