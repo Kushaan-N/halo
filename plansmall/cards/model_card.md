@@ -66,5 +66,5 @@ On 2,000 fresh scenes (seeds from 2,000,000): base 0.233, SFT 0.546, PlanSmall 0
 - Plans are about 10% longer than optimal on solved scenes, and longer than the SFT model's plans on scenes both
   solve. The model often uses grasp and place where a single push would do.
 - Heldout success is 0.595: scenes with unseen object pairs and instruction phrasings remain hard.
-- Instruction following outside planning drops: IFEval prompt-level strict accuracy 0.828 for the base model, 0.739
-  for an earlier checkpoint of this recipe (run 4; `results/general_check.md`).
+- Instruction following outside planning drops: IFEval prompt-level strict accuracy 0.828 for the base model, 0.751
+  for this model. MMLU (0.619 to 0.693) and GSM8K (0.729 to 0.865, strict) go up (`results/general_check.md`).
