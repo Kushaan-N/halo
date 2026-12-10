@@ -1,0 +1,10 @@
+# Run 11 variant: extra_action_coef doubled (0.15 to 0.3) to push toward shorter plans; otherwise reward.yaml.
+# GRPO reward (CLAUDE.md section 4):
+#   r = success - extra_action_coef * max(0, extra_actions) - illegal_coef * illegal - unparseable_coef * unparseable
+success_coef: 1.0
+extra_action_coef: 0.3
+illegal_coef: 0.5
+unparseable_coef: 1.0
+# White Circle policy penalty (training/whitecircle_score.py), used only with --whitecircle-config:
+#   r -= whitecircle_coef * (1 - fraction of the planner policies not violated)
+whitecircle_coef: 0.25
