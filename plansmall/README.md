@@ -61,7 +61,7 @@ Without Modal, the same steps inside `public.ecr.aws/whitecircle/halo:vllm-0.32.
 
 ```bash
 cd plansmall && python -m pytest -q
-python -m plansmall.eval.run --model ohthatjeff/plansmall-qwen3-4b --split test --seeds 0 1 2 --out results/rerun
+python3 -m plansmall.eval.run --model ohthatjeff/plansmall-qwen3-4b --split test --seeds 0 1 2 --out /tmp/plansmall-rerun
 ```
 
 Measured 2026-12-09 on H100 with the final model (run 9): 165 tests passed in 29 s; the eval took 171 s including the

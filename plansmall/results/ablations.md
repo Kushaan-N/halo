@@ -52,6 +52,8 @@ Pairs (sampling seed, scene) that run 4 and the other row both solved; mean n_ac
 | vs no efficiency term | 4,926 | 1.101 | 1.111 | 1.091 / 1.118 |
 | vs no White Circle | 4,960 | 1.101 | 1.097 | 1.092 / 1.084 |
 
+Run 9 (submitted) vs SFT only, same definition, from the committed `results/grpo_v9_03_test/samples.jsonl.gz` and `results/sft/samples.jsonl.gz`: 3,212 pairs, run 9 1.118, SFT 1.048 (heldout 1.074 / 1.043).
+
 ## Notes for the writeup (numbers only, humans write the text)
 
 - GRPO over SFT: +0.295 success overall, +0.491 hard, +0.396 heldout; illegal rate 0.398 to 0.120.

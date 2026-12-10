@@ -2,7 +2,7 @@
 # Loop flags: --init-policy run7 round_03 --curriculum hard:3,medium:1 --n-scenes 256 --seed-base 720000 --temperature 0.7 --drop-unparseable --keep-step-errors --min-parse-rate 0.9, White Circle on
 # training/grpo_loop.py runs one Halo offline GRPO pass per round on that round's on-policy rollouts and fills in,
 # per round: model_name_or_path (the round's merged policy), dataset (its rollouts.jsonl), output_dir and seed.
-# Launch: python -m training.grpo_loop --config training/configs/grpo_v4.yaml (see training/README.md).
+# Launch: step 5 of training/reproduce_final.sh (see training/README.md).
 
 # --- Model (overridden per round) ---
 model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
