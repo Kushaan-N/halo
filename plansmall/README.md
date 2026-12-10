@@ -64,8 +64,10 @@ cd plansmall && python -m pytest -q
 python3 -m plansmall.eval.run --model ohthatjeff/plansmall-qwen3-4b --split test --seeds 0 1 2 --out /tmp/plansmall-rerun
 ```
 
-Measured 2026-12-09 on H100 with the final model (run 9): 165 tests passed in 29 s; the eval took 171 s including the
-model download and gave success 0.856 (`results/grpo_v9_03_test`: 0.857; hard, illegal rate and efficiency match).
+Measured on H100 with the final model (run 9) from a clean export: the eval took 171 s (2026-12-09) and 223 s
+(2026-12-10, after the switch to `python3` and `/tmp` output) including the model download and vLLM startup, and gave
+success 0.856 both times (`results/grpo_v9_03_test`: 0.857; hard, illegal rate and efficiency match). Generation itself
+is about 8 s per sampling seed; the rest is download and startup, which varies between runs.
 
 ## Modal setup check
 
