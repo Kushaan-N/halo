@@ -48,7 +48,7 @@ Retraining: `cd plansmall && bash training/reproduce_final.sh` (recipe `plansmal
 
 <!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
 
-1 GPU, measured on H100, about 4 minutes (198 s from a clean checkout, including the model download).
+1 GPU, measured on H100, about 4 minutes from a clean checkout, including the model download.
 
 ## What it builds on
 
