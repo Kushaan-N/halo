@@ -68,3 +68,4 @@ Only the symbolic tabletop domain (4 regions, cubes, cylinders, bowls, drawers, 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
 - Rules read and accepted by: @Kushaan-N, 2026-12-08
+- Rules read and accepted by: @payu-witta, 2026-12-09
