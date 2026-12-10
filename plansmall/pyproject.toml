@@ -22,3 +22,4 @@ include = ["tabletop_sim*", "plansmall*", "training*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
