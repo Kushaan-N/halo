@@ -218,7 +218,7 @@ def render_frames(scene, plan_text):
 
 def save_gif(frames, path, ms=900):
     durations = [ms] * (len(frames) - 1) + [ms * 3]
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations, loop=0)
+    frames[0].save(path, format="GIF", save_all=True, append_images=frames[1:], duration=durations, loop=0)
 
 
 def _demo_cases():
