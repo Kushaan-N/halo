@@ -60,3 +60,5 @@ Run 9 (submitted) vs SFT only, same definition, from the committed `results/grpo
 - Dropping the efficiency term in the final stage: success 0.841 to 0.847 (+0.006), plans on shared scenes 1.101 to 1.111 (heldout 1.091 to 1.118), tokens 88.4 to 90.2.
 - Dropping White Circle in the final stage: success 0.841 to 0.840, efficiency 1.102 to 1.098, tokens 88.4 to 87.5; differences within about one std of the seed spread.
 - SFT plans are shorter than GRPO plans on shared scenes (1.047 vs 1.121); GRPO adds 0.3 success, mostly hard and heldout.
+- Push usage on the test set (outputs containing a `push` step, out of 6,000): SFT 865, run 9 115
+  (`results/sft/samples.jsonl.gz`, `results/grpo_v9_03_test/samples.jsonl.gz`).
