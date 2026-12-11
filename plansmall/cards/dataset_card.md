@@ -34,11 +34,13 @@ Contamination check against the 2,000 eval scenes: 0 exact and 0 near-duplicate 
 ## GRPO split (`grpo/<run>/round_NN/rollouts.jsonl`)
 
 One row per training scene: `prompt` (messages), `completions` (sampled plans from that round's policy), `rewards`
-(simulator reward minus the White Circle policy penalty). 256 scenes per round, 8 samples each; run 3 (10 rounds,
-seeds from 300,000) and run 4 (4 rounds, seeds from 400,000). Code: `training/grpo_rollouts.py`,
-`training/whitecircle_score.py`, `training/grpo_loop.py`.
+(simulator reward minus the White Circle policy penalty). 256 scenes per round, 8 samples each; the 26 rounds of the
+final model's recipe (`training/reproduce_final.sh`): run 3 (10 rounds, seeds from 300,000), run 4 (4 rounds, seeds
+from 400,000), run 7 (4 rounds, seeds from 700,000), run 9 (4 rounds, seeds from 720,000) and run 11 (4 rounds, seeds
+from 760,000). Code: `training/grpo_rollouts.py`, `training/whitecircle_score.py`, `training/grpo_loop.py`.
 
-Reward: `success - 0.15 * extra_actions - 0.5 * illegal - 1.0 * unparseable - 0.25 * (1 - White Circle score)`.
+Reward: `success - 0.15 * extra_actions - 0.5 * illegal - 1.0 * unparseable - 0.25 * (1 - White Circle score)`;
+run 11 uses 0.3 instead of 0.15 for extra actions (`training/configs/reward_eff2.yaml`).
 
 ## License
 
