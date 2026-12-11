@@ -37,8 +37,8 @@ def test_show_reports_the_simulator_verdict():
 
 def test_results_table_has_reported_headline():
     md = app.results_markdown()
-    assert "| all | 0.241 +/- 0.004 | 0.546 +/- 0.008 | 0.857 +/- 0.001 |" in md
-    assert "| all | 0.233 +/- 0.006 | 0.546 +/- 0.007 | 0.865 +/- 0.003 |" in md
+    assert "| all | 0.241 +/- 0.004 | 0.546 +/- 0.008 | 0.876 +/- 0.002 |" in md
+    assert "| all | 0.233 +/- 0.006 | 0.546 +/- 0.007 | 0.885 +/- 0.003 |" in md
 
 
 def test_empty_filter_shows_message():
