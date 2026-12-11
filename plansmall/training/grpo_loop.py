@@ -237,6 +237,8 @@ def main(argv=None):
             for old in done[:max(0, len(done) - (a.keep_policies - 1))]:
                 shutil.rmtree(old, ignore_errors=True)
 
+    # The next stage of training/reproduce_final.sh starts from this, also when the parse guard stopped early.
+    (run / "FINAL_POLICY").write_text(f"{policy}\n")
     print(f"[grpo] final policy: {policy}", flush=True)
 
 
