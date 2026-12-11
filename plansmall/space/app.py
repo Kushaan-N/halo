@@ -11,8 +11,8 @@ import gradio as gr
 from space.render2d import render_frames, save_gif
 from tabletop_sim.api import DIFFICULTIES, execute, generate
 
-RUNS = {"Base": ("base", "base_fresh"), "SFT": ("sft", "sft_fresh"), "PlanSmall": ("grpo_v9_03_test", "grpo_v9_03_fresh")}
-NAMES = {"Base": "Qwen3-4B-Instruct-2507 (base)", "SFT": "SFT only", "PlanSmall": "PlanSmall (SFT + GRPO run 9)"}
+RUNS = {"Base": ("base", "base_fresh"), "SFT": ("sft", "sft_fresh"), "PlanSmall": ("grpo_v11_03_test", "grpo_v11_03_fresh")}
+NAMES = {"Base": "Qwen3-4B-Instruct-2507 (base)", "SFT": "SFT only", "PlanSmall": "PlanSmall (SFT + GRPO run 11)"}
 SPLITS = {"Fixed test set": 0, "Fresh scenes": 1}
 FILTERS = ["All scenes", "PlanSmall solves, other fails", "Both solve", "Both fail", "Other solves, PlanSmall fails"]
 METRICS = [("success_rate", "success", 3), ("illegal_rate", "illegal-action rate", 3), ("efficiency_ratio", "actions / optimal", 3), ("tokens_per_plan", "tokens per plan", 1), ("parse_rate", "parse rate", 3)]
