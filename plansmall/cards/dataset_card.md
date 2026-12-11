@@ -29,7 +29,14 @@ Columns: `prompt, completion, seed, difficulty, source, teacher_model, judge_mod
 | general | 500 | instruction-following rows from allenai/tulu-3-sft-personas-instruction-following (ODC-BY) |
 
 Simulator rows: 2,000 easy and 3,000 medium scenes. Code: `training/data_gen/make_sft.py`, `paraphrase.py`.
-Contamination check against the 2,000 eval scenes: 0 exact and 0 near-duplicate matches (`results/contamination.md`).
+Contamination check against the 2,000 eval scenes: 0 exact and 0 near-duplicate matches (`results/contamination.md`);
+against the 2,000 fresh scenes, and for the GRPO scenes against both sets, also 0 and 0
+(`results/contamination_grpo_fresh.md`).
+
+Known quirk: for an `in` goal the simulator also counts an object stacked on a block inside the container as inside
+it, and the A* planner reaches 702 of the 1,742 `in` goals in the SFT rows that way (the same plan length as placing
+the object directly). The SFT model copies this (525 of 1,720 `in` placements on the test set); after GRPO it is
+110 of 3,811.
 
 ## GRPO split (`grpo/<run>/round_NN/rollouts.jsonl`)
 
