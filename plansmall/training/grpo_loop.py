@@ -167,7 +167,8 @@ def main(argv=None):
 
     # Round 0's policy: the SFT adapter merged into its base.
     if a.init_policy:
-        policy = Path(a.init_policy)
+        # Absolute, because halo launch runs with cwd=--halo-root and reads a relative path as a Hub repo id.
+        policy = Path(a.init_policy) if os.path.isabs(a.init_policy) else ROOT / a.init_policy
     else:
         policy = run / "policy_init"
         if not _is_policy(policy):
