@@ -65,3 +65,5 @@ Run 11 (submitted) vs SFT only, same definition (`results/grpo_v11_03_test/sampl
   (`results/sft/samples.jsonl.gz`, `results/grpo_v9_03_test/samples.jsonl.gz`, `results/grpo_v11_03_test/samples.jsonl.gz`).
 - Run 11 (run 9 plus 4 rounds with extra_action_coef 0.3 instead of 0.15): test success 0.857 to 0.876, heldout 0.595 to
   0.639, fresh 0.865 to 0.885; efficiency ratio 1.095 to 1.097, so the larger coefficient did not shorten plans.
+- `in` goals reached by stacking on an object inside the container instead of placing into it (legal, same length):
+  SFT data 702 of 1,742; SFT model 525 of 1,720 placements on the test set; run 11 110 of 3,811.
