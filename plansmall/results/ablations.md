@@ -3,8 +3,8 @@
 Fixed test set: 2,000 scenes (500 per difficulty), sampling seeds 0 1 2, temperature 0.7, top_p 0.95, mean ± std over
 seeds. Each row is `python -m plansmall.eval.run --split test --seeds 0 1 2`; the source folder is in the last column.
 
-The ablations are measured against run 4. The submitted model is run 9 (run 4 plus 8 more GRPO rounds, mostly hard;
-test success 0.857, `results/grpo_v9_03_test`).
+The ablations are measured against run 4. The submitted model is run 11 (run 4 plus 12 more GRPO rounds, mostly hard;
+test success 0.876, `results/grpo_v11_03_test`).
 
 ## Setup
 
@@ -52,7 +52,8 @@ Pairs (sampling seed, scene) that run 4 and the other row both solved; mean n_ac
 | vs no efficiency term | 4,926 | 1.101 | 1.111 | 1.091 / 1.118 |
 | vs no White Circle | 4,960 | 1.101 | 1.097 | 1.092 / 1.084 |
 
-Run 9 (submitted) vs SFT only, same definition, from the committed `results/grpo_v9_03_test/samples.jsonl.gz` and `results/sft/samples.jsonl.gz`: 3,212 pairs, run 9 1.118, SFT 1.048 (heldout 1.074 / 1.043).
+Run 9 vs SFT only, same definition, from the committed `results/grpo_v9_03_test/samples.jsonl.gz` and `results/sft/samples.jsonl.gz`: 3,212 pairs, run 9 1.118, SFT 1.048 (heldout 1.074 / 1.043).
+Run 11 (submitted) vs SFT only, same definition (`results/grpo_v11_03_test/samples.jsonl.gz`): 3,234 pairs, run 11 1.120, SFT 1.048 (heldout 1.074 / 1.042).
 
 ## Notes for the writeup (numbers only, humans write the text)
 
@@ -60,5 +61,7 @@ Run 9 (submitted) vs SFT only, same definition, from the committed `results/grpo
 - Dropping the efficiency term in the final stage: success 0.841 to 0.847 (+0.006), plans on shared scenes 1.101 to 1.111 (heldout 1.091 to 1.118), tokens 88.4 to 90.2.
 - Dropping White Circle in the final stage: success 0.841 to 0.840, efficiency 1.102 to 1.098, tokens 88.4 to 87.5; differences within about one std of the seed spread.
 - SFT plans are shorter than GRPO plans on shared scenes (1.047 vs 1.121); GRPO adds 0.3 success, mostly hard and heldout.
-- Push usage on the test set (outputs containing a `push` step, out of 6,000): SFT 865, run 9 115
-  (`results/sft/samples.jsonl.gz`, `results/grpo_v9_03_test/samples.jsonl.gz`).
+- Push usage on the test set (outputs containing a `push` step, out of 6,000): SFT 865, run 9 115, run 11 30
+  (`results/sft/samples.jsonl.gz`, `results/grpo_v9_03_test/samples.jsonl.gz`, `results/grpo_v11_03_test/samples.jsonl.gz`).
+- Run 11 (run 9 plus 4 rounds with extra_action_coef 0.3 instead of 0.15): test success 0.857 to 0.876, heldout 0.595 to
+  0.639, fresh 0.865 to 0.885; efficiency ratio 1.095 to 1.097, so the larger coefficient did not shorten plans.
