@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "adapter": null,
+    "backend": "vllm",
+    "set": "fresh",
+    "n_scenes": 2000,
+    "seeds": [
+      0
+    ],
+    "seed_offset": 0,
+    "difficulties": null,
+    "n_per_difficulty": null,
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "git_commit": null,
+    "wall_time_s": 339.0,
+    "python": "3.12.3"
+  },
+  "metrics": {
+    "easy": {
+      "success_rate": {
+        "mean": 0.8625,
+        "std": 0.0,
+        "per_seed": [
+          0.8625
+        ]
+      },
+      "illegal_rate": {
+        "mean": 0.085,
+        "std": 0.0,
+        "per_seed": [
+          0.085
+        ]
+      },
+      "efficiency_ratio": {
+        "mean": 2.467536231884058,
+        "std": 0.0,
+        "per_seed": [
+          2.467536231884058
+        ]
+      },
+      "tokens_per_plan": {
+        "mean": 75.8125,
+        "std": 0.0,
+        "per_seed": [
+          75.8125
+        ]
+      },
+      "parse_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "per_seed": [
+          1.0
+        ]
+      },
+      "n_scenes_per_seed": 2000,
+      "seeds": [
+        0
+      ]
+    },
+    "all": {
+      "success_rate": {
+        "mean": 0.8625,
+        "std": 0.0,
+        "per_seed": [
+          0.8625
+        ]
+      },
+      "illegal_rate": {
+        "mean": 0.085,
+        "std": 0.0,
+        "per_seed": [
+          0.085
+        ]
+      },
+      "efficiency_ratio": {
+        "mean": 2.467536231884058,
+        "std": 0.0,
+        "per_seed": [
+          2.467536231884058
+        ]
+      },
+      "tokens_per_plan": {
+        "mean": 75.8125,
+        "std": 0.0,
+        "per_seed": [
+          75.8125
+        ]
+      },
+      "parse_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "per_seed": [
+          1.0
+        ]
+      },
+      "n_scenes_per_seed": 2000,
+      "seeds": [
+        0
+      ]
+    }
+  }
+}

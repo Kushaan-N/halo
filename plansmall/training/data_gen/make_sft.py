@@ -24,6 +24,7 @@ from collections import Counter
 from pathlib import Path
 
 from tabletop_sim.api import Scene, generate, optimal_plan
+from tabletop_sim.simulator import extract_plan
 from plansmall.eval.contamination import canonical_hash, load_jsonl
 
 from .paraphrase import JUDGE_MODEL, TEACHER_MODEL, paraphrase_many
@@ -51,17 +52,26 @@ def wrap(tokenizer, user: str) -> str:
         return tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
 
 
-def scene_row(scene: Scene, tokenizer, source="bfs", log=None) -> dict:
-    user, completion = scene.to_prompt(), plan_text(scene)
+def scene_row(scene: Scene, tokenizer, source="bfs", log=None, completion=None, teacher_model="") -> dict:
+    user, completion = scene.to_prompt(), completion or plan_text(scene)
     return {
         "messages": [{"role": "user", "content": user}, {"role": "assistant", "content": completion}],
         "prompt": wrap(tokenizer, user), "completion": completion,
         "seed": scene.seed, "difficulty": scene.difficulty, "source": source,
-        "teacher_model": (log or {}).get("teacher_model", "") if source == "paraphrase" else "",
+        "teacher_model": (log or {}).get("teacher_model", "") if source == "paraphrase" else teacher_model,
         "judge_model": (log or {}).get("judge_model", "") if source == "paraphrase" else "",
         "paraphrase_log": json.dumps(log) if log else "",
         "scene_json": json.dumps(scene.to_dict()),
     }
+
+
+def solved_plans(paths) -> dict[tuple[str, int], str]:
+    plans = {}
+    for path in paths:
+        for r in load_jsonl(path):
+            if r["result"]["success"]:
+                plans[(r["difficulty"], r["scene_seed"])] = json.dumps({"plan": extract_plan(r["output"])}, separators=(",", ":"))
+    return plans
 
 
 def general_rows(n: int, tokenizer, max_chars: int = 6000) -> list[dict]:
@@ -102,7 +112,14 @@ def main(argv=None):
     ap.add_argument("--n-general", type=int, default=500)
     ap.add_argument("--eval", default="data/eval/test.jsonl", help="eval set; exact matches are dropped")
     ap.add_argument("--no-tokenizer", action="store_true", help="leave `prompt` unwrapped (tests)")
+    ap.add_argument("--plans-from", nargs="+", default=None,
+                    help="eval samples.jsonl of a teacher model on these scenes: keep only the scenes it solved, with its plans")
+    ap.add_argument("--plans-model", default="", help="teacher_model column for --plans-from rows")
+    ap.add_argument("--gold-on-plan-scenes", action="store_true",
+                    help="with --plans-from: keep the optimal plans, on the same scenes")
     a = ap.parse_args(argv)
+    if a.plans_from and not a.no_paraphrase:
+        ap.error("--plans-from needs --no-paraphrase")
 
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -121,6 +138,11 @@ def main(argv=None):
     n0 = len(scenes)
     scenes = [s for s in scenes if canonical_hash(s.to_dict()) not in eval_hashes]
     print(f"[sft] {n0} scenes, dropped {n0 - len(scenes)} exact eval matches", flush=True)
+    plans = solved_plans(a.plans_from) if a.plans_from else {}
+    if a.plans_from:
+        n1 = len(scenes)
+        scenes = [s for s in scenes if (s.difficulty, s.seed) in plans]
+        print(f"[sft] kept {len(scenes)}/{n1} scenes the teacher solved", flush=True)
 
     logs: dict[int, dict] = {}
     if not a.no_paraphrase and a.paraphrase_frac > 0:
@@ -142,7 +164,10 @@ def main(argv=None):
             else:
                 rows.append(scene_row(s2, tok, "paraphrase", log))
                 continue
-        rows.append(scene_row(s, tok, "bfs", log))
+        if plans and not a.gold_on_plan_scenes:
+            rows.append(scene_row(s, tok, "teacher", completion=plans[(s.difficulty, s.seed)], teacher_model=a.plans_model))
+        else:
+            rows.append(scene_row(s, tok, "bfs", log))
     if a.n_general:
         rows += general_rows(a.n_general, tok)
 

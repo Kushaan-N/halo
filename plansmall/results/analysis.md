@@ -71,6 +71,33 @@ Notes:
 - One training run per arm (seed 0), so differences of about 0.02 may be within training noise.
 - The GRPO stages train on generator templates only, so run 11 saw no paraphrases after SFT.
 
+## 2b. SFT data ablation: optimal plans vs a teacher model's plans
+
+Qwen/Qwen3-30B-A3B-Instruct-2507 planned the 5,000 SFT scenes zero-shot with the same prompt and sampling as the eval
+(`results/teacher_easy`, `results/teacher_medium`): success 0.863 on easy and 0.461 on medium, plans 2.47 and 2.18 x
+optimal, 48% of its steps `move_to` (legal, changes nothing). Both arms below train on the 3,109 scenes it solved plus
+the 500 general rows, no paraphrases (`make_sft --no-paraphrase --plans-from ...`, `--gold-on-plan-scenes` for gold).
+Same settings as `sft_nopara.yaml`. Test set, 3 sampling seeds:
+
+| | gold plans, all 5,000 scenes | gold plans, 3,109 scenes | teacher plans, same 3,109 scenes |
+| --- | --- | --- | --- |
+| config | `sft_nopara.yaml` | `sft_gold_matched.yaml` | `sft_teacher.yaml` |
+| easy | 0.925 | 0.907 | 0.999 |
+| medium | 0.803 | 0.527 | 0.640 |
+| hard | 0.369 | 0.078 | 0.009 |
+| heldout | 0.173 | 0.031 | 0.035 |
+| all | 0.568 +/- 0.007 | 0.386 +/- 0.003 | 0.421 +/- 0.003 |
+| actions / optimal (solved) | 1.062 | 1.067 | 2.317 |
+| tokens per plan | 78.1 | 67.9 | 118.8 |
+| move_to steps per plan | 0.0 | 0.0 | 5.1 |
+
+Notes:
+- Keeping only the scenes the teacher could solve costs the most: 0.568 to 0.386 with the same optimal plans. Those
+  are the easier scenes, and hard success falls from 0.369 to 0.078.
+- On the same scenes, teacher plans give more easy and medium success than optimal plans (0.999 vs 0.907, 0.640 vs
+  0.527) but plans 2.3 x optimal with 75% more tokens, and hard success near zero (0.009 vs 0.078).
+- One training run per arm (seed 0).
+
 ## 3. Sample three, run the first legal plan
 
 A robot can check a plan's legality against the scene before moving, but not whether it meets the goal. Policy:
