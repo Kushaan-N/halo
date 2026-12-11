@@ -37,3 +37,13 @@ redacted, is in `trajectories.tar.gz` at the repo root (`agent/raw/`).
 - White Circle API: 401 until the key was re-created; rate limits fixed with max_concurrency 1, max_retries 10.
 - A duplicate launch of the no-White-Circle ablation re-ran its round 3 on the same rollouts into the same
   directory; the policy loaded and evaluated normally.
+
+## Later steps (2026-12-10 to 12-11)
+12. Model outputs (`samples.jsonl.gz`) for base, SFT and run 9 committed under `results/`. From here on the agent pushes
+    to a separate branch (`claude/dryrun-sync`), not `work`, at the human's request.
+13. The partner fixed the eval commands (`python3`, output to `/tmp`); SUBMISSION.md still had the 198 s run 4 timing.
+    Synced it to the manifest's 4 minutes and re-ran the dry run (run 9: 223 s, 0.856).
+14. Run 11 (from run 9, medium x2 then hard x2, extra_action_coef 0.3): test 0.876, heldout 0.639, fresh 0.885, fresh
+    heldout 0.693; efficiency 1.097 (no shorter plans; push use fell from 115 to 30 of 6,000). General check IFEval
+    0.745, MMLU 0.692, GSM8K 0.866. The human approved switching: public checkpoint replaced with run 11, manifest,
+    card and retrain script updated; the dry run from the Hub gave 0.876 in 238 s.
