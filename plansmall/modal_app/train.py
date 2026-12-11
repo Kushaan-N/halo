@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 
-from modal_app.common import GPU, HALO_IMAGE, VOLUMES, _sh, app, ckpt_vol, hf_cache, secrets
+from modal_app.common import GPU, HALO_IMAGE, VOLUMES, _sh, app, ckpt_vol, data_vol, hf_cache, secrets
 
 _COMMIT_EVERY_S = 600
 
@@ -62,6 +62,38 @@ def grpo(config: str = "training/configs/grpo_v1.yaml", run: str = "grpo_v1",
         stop.set()
         ckpt_vol.commit()
         hf_cache.commit()
+
+
+@app.function(gpu=GPU, volumes=VOLUMES, timeout=60 * 60 * 12, secrets=secrets,
+              env={"HALO_IMAGE_NAME": HALO_IMAGE})
+def reproduce(run: str = "repro"):
+    """modal run --detach modal_app/train.py::reproduce [--run repro]
+    Runs training/reproduce_final.sh unchanged (the judges' retrain path) with ckpts/ on /ckpts/<run> and
+    data/sft/ from the data volume. A restart skips GRPO rounds already DONE; SFT resumes from its checkpoint."""
+    _sh(f"mkdir -p /ckpts/{run} /repo/data && ln -sfn /ckpts/{run} /repo/ckpts && ln -sfn /data/sft /repo/data/sft")
+    _sh("command -v python || ln -s \"$(command -v python3)\" /usr/local/bin/python")
+    stop = threading.Event()
+    threading.Thread(target=_periodic_commit, args=(stop,), daemon=True).start()
+    try:
+        _sh("bash training/reproduce_final.sh")
+    finally:
+        stop.set()
+        ckpt_vol.commit()
+        hf_cache.commit()
+
+
+@app.function(volumes=VOLUMES, timeout=60 * 30)
+def stage_dataset(runs: str = "grpo_v3,grpo_v4,grpo_v7,grpo_v9,grpo_v11", out: str = "hub"):
+    """modal run modal_app/train.py::stage_dataset
+    Copies the full training data into /data/<out>/ for hf_push --repo-type dataset --path <out>:
+    sft/train.jsonl and sft/contamination.md, and grpo/<run>/round_NN/rollouts.jsonl for each run."""
+    _sh(f"rm -rf /data/{out} && mkdir -p /data/{out}/sft && cp /data/sft/train.jsonl /data/sft/contamination.md "
+        f"/data/{out}/sft/")
+    for run in runs.split(","):
+        _sh(f"for d in /ckpts/{run}/round_*; do mkdir -p /data/{out}/grpo/{run}/$(basename $d) && "
+            f"cp $d/rollouts.jsonl /data/{out}/grpo/{run}/$(basename $d)/; done")
+    _sh(f"find /data/{out} -type f | sort && du -sh /data/{out}")
+    data_vol.commit()
 
 
 @app.function(volumes=VOLUMES, timeout=60 * 10, secrets=secrets)
