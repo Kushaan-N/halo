@@ -19,10 +19,12 @@ set -euo pipefail
 HALO_ROOT="${HALO_ROOT:-/workspace}"
 WC=training/configs/whitecircle_rewards.yaml
 
-# 1. SFT
-python -m training.prepare_run --config training/configs/sft.yaml --out-config /tmp/sft.resolved.yaml
-halo launch sft /tmp/sft.resolved.yaml
-python -m training.prepare_run --config training/configs/sft.yaml --finalize
+# 1. SFT (skipped on a rerun once ckpts/sft/checkpoint-70 exists; the GRPO stages skip rounds already DONE)
+if [ ! -d ckpts/sft/checkpoint-70 ]; then
+    python -m training.prepare_run --config training/configs/sft.yaml --out-config /tmp/sft.resolved.yaml
+    halo launch sft /tmp/sft.resolved.yaml
+    python -m training.prepare_run --config training/configs/sft.yaml --finalize
+fi
 
 # 2. GRPO run 3
 python -m training.grpo_loop --config training/configs/grpo_v3.yaml --run-dir ckpts/grpo_v3 \
