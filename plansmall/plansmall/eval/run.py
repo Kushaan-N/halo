@@ -19,6 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from tabletop_sim.api import DIFFICULTIES, Scene, execute, generate
+from tabletop_sim.generator import PROBES
 from tabletop_sim.planner import optimal_plan
 
 from .metrics import aggregate, to_markdown
@@ -38,9 +39,9 @@ def test_scenes() -> list[Scene]:
     return out
 
 
-def fresh_scenes(n: int, seed_offset: int) -> list[Scene]:
-    """n fresh scenes, round-robin over the 4 difficulties, seeds seed_offset + k."""
-    return [generate(seed_offset + k, DIFFICULTIES[k % 4]) for k in range(n)]
+def fresh_scenes(n: int, seed_offset: int, levels=DIFFICULTIES) -> list[Scene]:
+    """n fresh scenes, round-robin over levels (the 4 difficulties by default), seeds seed_offset + k."""
+    return [generate(seed_offset + k, levels[k % len(levels)]) for k in range(n)]
 
 
 def load_test_set(path: Path = TEST_PATH) -> list[Scene]:
@@ -177,6 +178,8 @@ def main(argv=None):
     ap.add_argument("--seed-offset", type=int, default=2_000_000)
     ap.add_argument("--difficulties", nargs="+", default=None, choices=DIFFICULTIES,
                     help="restrict to these difficulties (e.g. model selection on medium)")
+    ap.add_argument("--levels", nargs="+", default=None, choices=[*DIFFICULTIES, *PROBES],
+                    help="with --fresh: round-robin over these levels instead of the 4 difficulties")
     ap.add_argument("--n-per-difficulty", type=int, default=None, help="use only the first N scenes per difficulty")
     ap.add_argument("--out", default=None)
     ap.add_argument("--backend", default="auto", choices=["auto", "vllm", "hf", "oracle"])
@@ -193,7 +196,9 @@ def main(argv=None):
     if not a.model:
         ap.error("--model is required")
 
-    scenes = fresh_scenes(a.n, a.seed_offset) if a.fresh else load_test_set()
+    if a.levels and not a.fresh:
+        ap.error("--levels needs --fresh")
+    scenes = fresh_scenes(a.n, a.seed_offset, a.levels or DIFFICULTIES) if a.fresh else load_test_set()
     if a.difficulties:
         scenes = [s for s in scenes if s.difficulty in a.difficulties]
     if a.n_per_difficulty:
