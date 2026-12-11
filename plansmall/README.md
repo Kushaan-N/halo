@@ -37,8 +37,8 @@ Options: `--difficulties medium --n-per-difficulty 200` (subset), `--backend vll
 
 Model outputs behind the reported numbers (every prompt, raw output, simulator result and sampling seed;
 6,000 rows each) are committed gzipped as `samples.jsonl.gz` in `results/base`, `results/sft` and
-`results/grpo_v9_03_test` (fixed test set) and in `results/base_fresh`, `results/sft_fresh` and
-`results/grpo_v9_03_fresh` (fresh scenes). Read them with `zcat results/<tag>/samples.jsonl.gz | head`.
+`results/grpo_v9_03_test` and `results/grpo_v11_03_test` (fixed test set) and in `results/base_fresh`,
+`results/sft_fresh`, `results/grpo_v9_03_fresh` and `results/grpo_v11_03_fresh` (fresh scenes). Run 11 is the submitted model. Read them with `zcat results/<tag>/samples.jsonl.gz | head`.
 
 Same command through Modal (H100, Halo eval image):
 
