@@ -41,10 +41,11 @@ This is a full merged checkpoint (bf16), not an adapter.
    allenai/tulu-3-sft-personas-instruction-following. 2 epochs, seed 0.
 2. GRPO: iterated offline GRPO with Halo `grpo/offline`. Each round samples 8 plans for each of 256 new training
    scenes, scores them with the simulator, trains a fresh LoRA with KL to that round's policy, and merges it.
-   22 rounds in total over an easy, medium and hard curriculum, the last 8 mostly on hard scenes.
-   Reward: `success - 0.15 * extra_actions - 0.5 * illegal - 1.0 * unparseable - 0.25 * (1 - White Circle policy score)`.
+   26 rounds in total over an easy, medium and hard curriculum, the last 12 mostly on hard scenes.
+   Reward: `success - 0.15 * extra_actions - 0.5 * illegal - 1.0 * unparseable - 0.25 * (1 - White Circle policy score)`;
+   the last 4 rounds use 0.3 instead of 0.15 for extra actions.
 
-Recipe: `training/reproduce_final.sh`, configs in `training/configs/` (`sft.yaml`, `grpo_v3.yaml`, `grpo_v4.yaml`, `grpo_v7.yaml`, `grpo_v9.yaml`).
+Recipe: `training/reproduce_final.sh`, configs in `training/configs/` (`sft.yaml`, `grpo_v3.yaml`, `grpo_v4.yaml`, `grpo_v7.yaml`, `grpo_v9.yaml`, `grpo_v11.yaml`).
 
 ## Results
 
@@ -55,9 +56,9 @@ temperature 0.7, top_p 0.95. Heldout uses object color-kind pairs and instructio
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Qwen3-4B-Instruct-2507 | 0.241 | 0.006 | 0.008 | 0.650 | 2.006 | 135.9 | 0.991 |
 | SFT only | 0.546 | 0.341 | 0.161 | 0.398 | 1.047 | 76.6 | 0.998 |
-| PlanSmall (this model) | 0.857 | 0.863 | 0.595 | 0.090 | 1.095 | 87.1 | 0.997 |
+| PlanSmall (this model) | 0.876 | 0.882 | 0.639 | 0.084 | 1.097 | 87.5 | 1.000 |
 
-On 2,000 fresh scenes (seeds from 2,000,000): base 0.233, SFT 0.546, PlanSmall 0.865 success (heldout 0.646).
+On 2,000 fresh scenes (seeds from 2,000,000): base 0.233, SFT 0.546, PlanSmall 0.885 success (heldout 0.693).
 
 ## Limitations
 
@@ -65,6 +66,6 @@ On 2,000 fresh scenes (seeds from 2,000,000): base 0.233, SFT 0.546, PlanSmall 0
   It is not tested on real robots or other planning domains.
 - Plans are about 10% longer than optimal on solved scenes, and longer than the SFT model's plans on scenes both
   solve. The model often uses grasp and place where a single push would do.
-- Heldout success is 0.595: scenes with unseen object pairs and instruction phrasings remain hard.
-- Instruction following outside planning drops: IFEval prompt-level strict accuracy 0.828 for the base model, 0.751
-  for this model. MMLU (0.619 to 0.693) and GSM8K (0.729 to 0.865, strict) go up (`results/general_check.md`).
+- Heldout success is 0.639: scenes with unseen object pairs and instruction phrasings remain hard.
+- Instruction following outside planning drops: IFEval prompt-level strict accuracy 0.828 for the base model, 0.745
+  for this model. MMLU (0.619 to 0.692) and GSM8K (0.729 to 0.866, strict) go up (`results/general_check.md`).
