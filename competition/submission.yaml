@@ -117,7 +117,7 @@ finetune:
                         # make it public for your final submission.
   recipe: "plansmall/training/configs/grpo_v11.yaml"            # path of the Halo config you trained with
   command: "cd plansmall && bash training/reproduce_final.sh"           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/ohthatjeff/plansmall-data"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "plansmall/training/data_gen/make_sft.py"      # path of the code that generated it
   generated_with: ["openrouter: meta-llama/llama-3.3-70b-instruct", "openrouter: qwen/qwen-2.5-72b-instruct"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "cd plansmall && python3 -m plansmall.eval.run --model <model> --split test --seeds 0 1 2 --out /tmp/plansmall-eval/<tag>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
