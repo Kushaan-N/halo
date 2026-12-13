@@ -31,7 +31,8 @@ python -m plansmall.eval.run --model <base> --adapter <adapter_dir> --split test
 ```
 
 Options: `--difficulties medium --n-per-difficulty 200` (subset), `--backend vllm|hf|oracle`
-(`oracle` emits optimal plans; a CPU-only pipeline check). Outputs: `metrics.json`, `metrics.md`,
+(`oracle` emits optimal plans; a CPU-only pipeline check), `--fresh --levels hard probe_phrasing ...` (fresh scenes
+of chosen levels, including the probe levels in `results/analysis.md`). Outputs: `metrics.json`, `metrics.md`,
 `samples.jsonl` in the `--out` directory. The fixed test set is `data/eval/test.jsonl` (seeds 1,000,000 to
 1,001,999, 500 per difficulty); regenerate it with `python -m plansmall.eval.run --write-test-set`.
 

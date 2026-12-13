@@ -7,12 +7,13 @@ tags:
 - task-planning
 - grpo
 size_categories:
-- 1K<n<10K
+- 10K<n<100K
 ---
 
 # PlanSmall training data
 
-Draft card: the authors will finalize it.
+Made for the White Circle Halo Competition (post-training track `ft-hf`). Team lead: Kushaan Naskar (@Kushaan-N),
+with @payu-witta. Code: https://github.com/Kushaan-N/halo/tree/work/plansmall. Writeup: TODO(Space URL).
 
 Training data for [ohthatjeff/plansmall-qwen3-4b](https://huggingface.co/ohthatjeff/plansmall-qwen3-4b), a 4B
 tabletop robot task planner. Scenes come from the procedural generator in `tabletop_sim` (training seeds 0 to
@@ -20,7 +21,9 @@ tabletop robot task planner. Scenes come from the procedural generator in `table
 
 ## SFT split (`sft/train.jsonl`, 5,500 rows)
 
-Columns: `prompt, completion, seed, difficulty, source, teacher_model, judge_model`.
+Columns: `messages` (the user and assistant turns Halo trains on), `prompt` (the user turn in the model's chat
+template), `completion`, `seed`, `difficulty`, `source`, `teacher_model`, `judge_model`, `paraphrase_log` (the
+teacher and judge exchange as JSON text), `scene_json` (the full scene, `Scene.to_dict()`).
 
 | source | rows | how it was made |
 | --- | --- | --- |
@@ -41,13 +44,22 @@ the object directly). The SFT model copies this (525 of 1,720 `in` placements on
 ## GRPO split (`grpo/<run>/round_NN/rollouts.jsonl`)
 
 One row per training scene: `prompt` (messages), `completions` (sampled plans from that round's policy), `rewards`
-(simulator reward minus the White Circle policy penalty). 256 scenes per round, 8 samples each; the 26 rounds of the
-final model's recipe (`training/reproduce_final.sh`): run 3 (10 rounds, seeds from 300,000), run 4 (4 rounds, seeds
-from 400,000), run 7 (4 rounds, seeds from 700,000), run 9 (4 rounds, seeds from 720,000) and run 11 (4 rounds, seeds
-from 760,000). Code: `training/grpo_rollouts.py`, `training/whitecircle_score.py`, `training/grpo_loop.py`.
+(simulator reward minus the White Circle policy penalty). 256 new scenes per round, 8 samples each. The 26 rounds of
+the final model, 6,656 scenes and 53,248 sampled plans:
 
-Reward: `success - 0.15 * extra_actions - 0.5 * illegal - 1.0 * unparseable - 0.25 * (1 - White Circle score)`;
-run 11 uses 0.3 instead of 0.15 for extra actions (`training/configs/reward_eff2.yaml`).
+| run | rounds | curriculum | scene seeds from |
+| --- | --- | --- | --- |
+| 3 | 10 | medium x4, hard x6 | 300,000 |
+| 4 | 4 | easy, medium, hard, medium | 400,000 |
+| 7 | 4 | hard x4 | 700,000 |
+| 9 | 4 | hard x3, medium | 720,000 |
+| 11 | 4 | medium x2, hard x2 | 760,000 |
+
+Code: `training/grpo_rollouts.py`, `training/whitecircle_score.py`, `training/grpo_loop.py`. Flags per run:
+`training/reproduce_final.sh` and `results/grpo_v*/run_config.json`.
+
+Reward: `success - c * extra_actions - 0.5 * illegal - 1.0 * unparseable - 0.25 * (1 - White Circle score)`, with
+c = 0.15 in runs 3 to 9 and 0.3 in run 11.
 
 ## License
 

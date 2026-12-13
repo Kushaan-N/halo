@@ -4,7 +4,8 @@ import time
 import pytest
 
 from tabletop_sim.api import HELDOUT_PAIRS, execute, generate
-from tabletop_sim.generator import HELDOUT_TEMPLATES, TRAIN_TEMPLATES, LEVELS
+from tabletop_sim.generator import HELDOUT_TEMPLATES, LEVELS, PROBES, TRAIN_TEMPLATES, render_instruction
+from tabletop_sim.planner import optimal_plan
 
 LEVEL_NAMES = list(LEVELS)
 
@@ -78,3 +79,27 @@ def test_all_goal_types_appear():
         for s in range(500):
             seen |= {g[0] for g in generate(s, d).goal}
     assert seen == {"on", "in", "at", "open", "closed"}
+
+
+@pytest.mark.parametrize("probe", list(PROBES))
+def test_probe_levels(probe):
+    size, novel_pairs, novel_phrasing = PROBES[probe]
+    lo, hi = LEVELS[size]["n"]
+    klo, khi = LEVELS[size]["k"]
+    for s in range(200):
+        sc = generate(s, probe)
+        assert sc.difficulty == probe
+        assert lo <= len(sc.objects) <= hi and klo <= len(sc.goal) <= khi
+        assert any((o.color, o.kind) in HELDOUT_PAIRS for o in sc.objects) == novel_pairs
+        heldout_text = {render_instruction(sc.goal, t) for t in HELDOUT_TEMPLATES}
+        train_text = {render_instruction(sc.goal, t) for t in TRAIN_TEMPLATES}
+        assert sc.instruction in (heldout_text if novel_phrasing else train_text)
+        assert not execute(sc, json.dumps({"plan": []})).success
+    for s in range(20):
+        sc = generate(s, probe)
+        assert execute(sc, json.dumps({"plan": optimal_plan(sc)})).success
+
+
+def test_probe_scenes_differ_from_their_size_level():
+    for probe, (size, _, _) in PROBES.items():
+        assert generate(5, probe) != generate(5, size)

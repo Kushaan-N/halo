@@ -24,6 +24,12 @@ LEVELS = {
     "hard": {"n": (8, 10), "k": (3, 4)},
     "heldout": {"n": (11, 12), "k": (3, 4)},
 }
+PROBES = {
+    "probe_pairs": ("hard", True, False),
+    "probe_phrasing": ("hard", False, True),
+    "probe_both": ("hard", True, True),
+    "probe_size": ("heldout", False, False),
+}
 
 _ALL_PAIRS = [(c, k) for c in COLORS for k in ("cube", "cylinder", "bowl")]
 TRAIN_PAIRS = [p for p in _ALL_PAIRS if p not in HELDOUT_PAIRS]
@@ -111,24 +117,24 @@ def render_instruction(goal, template) -> str:
 
 
 # ---- generation -------------------------------------------------------------------------
-def _pick_pairs(rng, kinds, difficulty):
+def _pick_pairs(rng, kinds, size, novel):
     pairs = []
     for k in kinds:
         if k == "drawer":
             pairs.append((rng.choice(DRAWER_COLORS), "drawer"))
             continue
-        pool = TRAIN_PAIRS if difficulty != "heldout" else _ALL_PAIRS
+        pool = _ALL_PAIRS if novel else TRAIN_PAIRS
         pairs.append(rng.choice([p for p in pool if p[1] == k]))
-    if difficulty == "heldout" and not any(p in HELDOUT_PAIRS for p in pairs):
+    if novel and not any(p in HELDOUT_PAIRS for p in pairs):
         idx = [i for i, p in enumerate(pairs) if p[1] != "drawer"]
         i = rng.choice(idx)
         pairs[i] = rng.choice([p for p in HELDOUT_ONLY if p[1] == pairs[i][1]])
-    if difficulty in ("hard", "heldout"):
+    if size in ("hard", "heldout"):
         colors = [p[0] for p in pairs]
         if len(set(colors)) == len(colors):  # force a same-color distractor
             i, j = rng.sample([i for i, p in enumerate(pairs) if p[1] != "drawer"], 2)
             pairs[j] = (pairs[i][0], pairs[j][1])
-            if difficulty != "heldout" and pairs[j] in HELDOUT_PAIRS:
+            if not novel and pairs[j] in HELDOUT_PAIRS:
                 pairs[j] = (pairs[i][0], "cube" if pairs[j][1] == "cylinder" else "cylinder") \
                     if pairs[j][1] in BLOCK_KINDS else pairs[i]
     return pairs
@@ -237,23 +243,27 @@ class _Ctx:
 
 
 def generate(seed: int, difficulty: str) -> Scene:
-    if difficulty not in LEVELS:
+    if difficulty in LEVELS:
+        size, novel_pairs, novel_phrasing = difficulty, difficulty == "heldout", difficulty == "heldout"
+    elif difficulty in PROBES:
+        size, novel_pairs, novel_phrasing = PROBES[difficulty]
+    else:
         raise ValueError(f"unknown difficulty {difficulty!r}")
     rng = random.Random(f"plansmall-v1:{difficulty}:{seed}")
-    spec = LEVELS[difficulty]
+    spec = LEVELS[size]
     n = rng.randint(*spec["n"])
     k_goals = rng.randint(*spec["k"])
 
     mode = "plain"
-    if difficulty == "medium":
+    if size == "medium":
         mode = rng.choice(["plain", "stack", "drawer"])
-    elif difficulty in ("hard", "heldout"):
+    elif size in ("hard", "heldout"):
         mode = "full"
     has_drawer = mode in ("drawer", "full")
     n_bowls = rng.randint(1, 2) if mode == "full" else rng.randint(0, 1)
     n_blocks = n - n_bowls - int(has_drawer)
     kinds = ["drawer"] * int(has_drawer) + ["bowl"] * n_bowls + [rng.choice(BLOCK_KINDS) for _ in range(n_blocks)]
-    pairs = _pick_pairs(rng, kinds, difficulty)
+    pairs = _pick_pairs(rng, kinds, size, novel_pairs)
     names = _name_objects(pairs)
     ctx = _Ctx(rng, names, [p[1] for p in pairs], [p[0] for p in pairs])
 
@@ -298,7 +308,7 @@ def generate(seed: int, difficulty: str) -> Scene:
             ctx.region[b] = rng.choice(REGIONS)
 
     # ---- goals --------------------------------------------------------------------------
-    easy = difficulty == "easy"
+    easy = size == "easy"
     heldout_objs = [nm for nm, p in zip(names, pairs) if p in HELDOUT_PAIRS and p[1] in BLOCK_KINDS]
     want_closed = False
 
@@ -321,7 +331,7 @@ def generate(seed: int, difficulty: str) -> Scene:
         else:
             ctx.add_in_goal(rng.choice([b for b in ctx.blocks if b not in drawer_items]), d)
     elif mode == "full":
-        if difficulty == "heldout" and heldout_objs:
+        if novel_pairs and heldout_objs:
             try_n(lambda: ctx.add_goal_for(rng.choice(heldout_objs)))
         st = rng.choice(stacks) if stacks else None
         if st and len(ctx.goals) < k_goals:
@@ -370,7 +380,7 @@ def generate(seed: int, difficulty: str) -> Scene:
     goal = tuple(sorted(ctx.goals, key=lambda g: order[g[0]]))
     assert not all(ctx.holds(g) for g in goal)
 
-    template = rng.choice(HELDOUT_TEMPLATES if difficulty == "heldout" else TRAIN_TEMPLATES)
+    template = rng.choice(HELDOUT_TEMPLATES if novel_phrasing else TRAIN_TEMPLATES)
     instruction = render_instruction(goal, template)
 
     objects = tuple(
