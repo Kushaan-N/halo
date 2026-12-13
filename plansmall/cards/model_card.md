@@ -20,7 +20,7 @@ Made for the White Circle Halo Competition (post-training track `ft-hf`) and tra
 (https://github.com/whitecircle/halo). Team lead: Kushaan Naskar (@Kushaan-N), with @payu-witta.
 
 - Code, recipe and eval: https://github.com/Kushaan-N/halo/tree/work/plansmall
-- Training data: TODO(dataset repo URL)
+- Training data: https://huggingface.co/datasets/ohthatjeff/plansmall-data
 - Writeup and demo: TODO(Space URL)
 
 ## Use
