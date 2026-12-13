@@ -146,6 +146,7 @@ Coding agent: Claude Code (claude-opus-5-5, claude-fable-5-2). Session logs are 
 - **White Circle:** format policies scored 52,856 sampled plans during GRPO (16,055 unique plans sent) as a reward
   penalty with weight 0.25. It flagged 0 to 1.5% of plans per round. Our ablation shows no measurable effect on
   success (0.840 without, 0.841 with), so we do not claim it improved the model.
+- **Hugging Face:** hosts the model, the training dataset and this writeup Space.
 
 ## Limitations
 
