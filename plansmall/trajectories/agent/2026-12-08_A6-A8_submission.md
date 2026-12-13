@@ -47,3 +47,15 @@ redacted, is in `trajectories.tar.gz` at the repo root (`agent/raw/`).
     heldout 0.693; efficiency 1.097 (no shorter plans; push use fell from 115 to 30 of 6,000). General check IFEval
     0.745, MMLU 0.692, GSM8K 0.866. The human approved switching: public checkpoint replaced with run 11, manifest,
     card and retrain script updated; the dry run from the Hub gave 0.876 in 238 s.
+15. Retrain check (2026-12-11): `modal_app/train.py::reproduce` ran `training/reproduce_final.sh` on one H100.
+    Bugs found and fixed on the way: a relative `--init-policy` was read by Halo as a Hub repo id; a rerun failed on
+    the existing SFT output directory. The retrain then drifted below the original from run 4 on and hit the
+    parse-rate guard in run 9 round 1 (0.893) and run 11 round 1 (0.829). The retrained final model (18 rounds
+    instead of 26) scores 0.600 on the test set (parse 0.691, hard 0.403, heldout 0.155) against 0.876 for the
+    submitted model; the retrained run 7 checkpoint scores 0.794 against 0.846 (`results/retrain.md`). Each stage now
+    writes FINAL_POLICY and the next stage starts from it.
+16. Also added: `training/grpo_scenes.py` and the GRPO/fresh contamination report (0 exact, 0 near), the seeded
+    100-row review sample, `stage_dataset` for the Hub dataset (private until the human flips it).
+17. 2026-12-13: merged the partner's `work` branch (probes, SFT ablations, cards, Space build, writeup notes) into
+    `claude/repro` and drafted the open manifest fields (description, partner use, notes, limitations with the
+    retrain result) for the human to review. Agent model for this step: claude-fable-5-2.
