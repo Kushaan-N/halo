@@ -132,7 +132,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "modal: all training, evaluation, data generation jobs and the clean-checkout dry runs, each on 1 x H100 in the Halo images (plansmall/modal_app/); the 26 GRPO rounds of the final model took about 2.8 H100 hours. openrouter: 2,000 instruction rewrites for the SFT data by meta-llama/llama-3.3-70b-instruct, each checked by qwen/qwen-2.5-72b-instruct as judge, 1,684 kept (plansmall/training/data_gen/paraphrase.py). white-circle: format policies (plansmall/training/configs/whitecircle_policies.json) scored the sampled plans in every GRPO round as a reward penalty with weight 0.25 (plansmall/training/whitecircle_score.py); the ablation without it shows no measurable change in success (0.840 vs 0.841, plansmall/results/ablations.md)."          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://huggingface.co/spaces/ohthatjeff/plansmall"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -149,7 +149,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -161,12 +161,12 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: ["trajectories.tar.gz"]
 builds_on: ["https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507", "https://huggingface.co/datasets/allenai/tulu-3-sft-personas-instruction-following"]       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/ohthatjeff/plansmall"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["plansmall/results/", "plansmall/results/analysis.md", "plansmall/results/ablations.md", "plansmall/results/general_check.md", "plansmall/results/retrain.md", "plansmall/results/contamination.md", "plansmall/results/contamination_grpo_fresh.md", "plansmall/results/review_sample.md", "plansmall/trajectories/grpo/"]       # paths with logs, traces or profiles
+artifacts: ["plansmall/results/", "plansmall/results/analysis.md", "plansmall/results/ablations.md", "plansmall/results/general_check.md", "plansmall/results/retrain.md", "plansmall/results/contamination.md", "plansmall/results/contamination_grpo_fresh.md", "plansmall/results/review_sample.md", "plansmall/results/review_notes.md", "plansmall/trajectories/grpo/"]       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "claude-opus-5-5"}, {name: "Claude Code", model: "claude-fable-5-2"}]  # coding agents used: - {name: "Claude Code", model: "..."}
 notes: "The checkpoint is a merged full model (bf16), not an adapter, because each GRPO round merges its LoRA. Model outputs for every reported number are in plansmall/results/*/samples.jsonl.gz. Retraining needs WHITECIRCLE_API_KEY and a White Circle environment holding the policies in plansmall/training/configs/whitecircle_policies.json. We ran the retrain script once ourselves (plansmall/results/retrain.md); see limitations for the result. Contamination: 0 exact and 0 near duplicates between the SFT data, all 6,656 GRPO training scenes, the test set and 2,000 fresh scenes."           # free form: anything else the judges should know
 limitations: "Only the symbolic tabletop domain (4 regions, cubes, cylinders, bowls, drawers, six primitives); not tested on real robots or other planning domains. Plans are about 10% longer than optimal on solved scenes and longer than the SFT model's on the 3,234 (sampling seed, scene) pairs both solve (1.120 vs 1.048 x optimal), with about 14% more tokens than SFT (87.5 vs 76.6); the model often uses grasp and place where one push would do. Heldout success is 0.639. IFEval prompt-level strict accuracy drops from 0.828 (base) to 0.745; MMLU and GSM8K go up (results/general_check.md). The 26 GRPO rounds of the final recipe took about 2.8 H100 hours (rollouts, training and merges). Retraining is not stable: one run of training/reproduce_final.sh with the same configs, seeds and data drifted from the original, hit the valid-JSON guard in runs 9 and 11 and ended after 18 of the 26 rounds with a model at 0.600 test success (parse rate 0.691, hard 0.403, heldout 0.155; fresh 0.604); its run 7 checkpoint scored 0.794 against 0.846 for the original (results/retrain.md)."     # free form: where it does not help, what it costs, what you did not test
