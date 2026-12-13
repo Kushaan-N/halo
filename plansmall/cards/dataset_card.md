@@ -13,7 +13,7 @@ size_categories:
 # PlanSmall training data
 
 Made for the White Circle Halo Competition (post-training track `ft-hf`). Team lead: Kushaan Naskar (@Kushaan-N),
-with @payu-witta. Code: https://github.com/Kushaan-N/halo/tree/work/plansmall. Writeup: TODO(Space URL).
+with @payu-witta. Code: https://github.com/Kushaan-N/halo/tree/work/plansmall. Writeup: https://huggingface.co/spaces/ohthatjeff/plansmall.
 
 Training data for [ohthatjeff/plansmall-qwen3-4b](https://huggingface.co/ohthatjeff/plansmall-qwen3-4b), a 4B
 tabletop robot task planner. Scenes come from the procedural generator in `tabletop_sim` (training seeds 0 to
