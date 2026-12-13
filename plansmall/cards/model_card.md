@@ -21,7 +21,7 @@ Made for the White Circle Halo Competition (post-training track `ft-hf`) and tra
 
 - Code, recipe and eval: https://github.com/Kushaan-N/halo/tree/work/plansmall
 - Training data: https://huggingface.co/datasets/ohthatjeff/plansmall-data
-- Writeup and demo: TODO(Space URL)
+- Writeup and demo: https://huggingface.co/spaces/ohthatjeff/plansmall
 
 ## Use
 
