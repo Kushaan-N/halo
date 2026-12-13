@@ -59,3 +59,10 @@ redacted, is in `trajectories.tar.gz` at the repo root (`agent/raw/`).
 17. 2026-12-13: merged the partner's `work` branch (probes, SFT ablations, cards, Space build, writeup notes) into
     `claude/repro` and drafted the open manifest fields (description, partner use, notes, limitations with the
     retrain result) for the human to review. Agent model for this step: claude-fable-5-2.
+18. 2026-12-13, final steps at the human's instruction ("do 1, 2, 4, 5, 6"): reviewed the 100-row sample
+    (`results/review_notes.md`: 2 of 32 paraphrases garbled, about 2% of all paraphrase rows by a text heuristic);
+    wrote `space/WRITEUP.md` from the partner's notes; the Hub refused a Gradio Space on the free plan (402), so
+    `space/build_static.py` builds a static Space (writeup page plus 12 replay GIFs), published at
+    https://huggingface.co/spaces/ohthatjeff/plansmall; made the dataset public and re-uploaded both cards; set
+    `writeup`, `partner.url` and `final_review: true`; merged into `work` and pushed the public fork. The X post
+    (`finetune.post`) is left to the human.
