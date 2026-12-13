@@ -120,10 +120,11 @@ def whitecircle_score(round_dir: str, config: str = "training/configs/whitecircl
 
 @app.function(volumes=VOLUMES, timeout=60 * 60, secrets=secrets)
 def hf_push(path: str = "", repo_id: str = "", repo_type: str = "model", private: bool = True, card: str = "",
-            whoami: bool = False):
+            whoami: bool = False, make_public: bool = False):
     """modal run modal_app/train.py::hf_push --whoami
     modal run modal_app/train.py::hf_push --path grpo_v4/round_03/policy --repo-id <user>/<name> [--no-private]
-    Uploads /ckpts/<path> (or /data/<path> for datasets) to the Hub with HF_TOKEN; --card is a repo file used as
+    modal run modal_app/train.py::hf_push --repo-id <user>/<name> --repo-type dataset --make-public
+    Uploads /ckpts/<path> (or /data/<path> for datasets and Spaces) to the Hub with HF_TOKEN; --card is a repo file used as
     README.md. Upload only when the humans say so (CLAUDE.md rule 12)."""
     from huggingface_hub import HfApi
     api = HfApi()
@@ -131,11 +132,17 @@ def hf_push(path: str = "", repo_id: str = "", repo_type: str = "model", private
         print("hub user:", api.whoami()["name"], flush=True)
         return
     root = "/ckpts" if repo_type == "model" else "/data"
-    api.create_repo(repo_id, repo_type=repo_type, private=private, exist_ok=True)
+    if make_public:  # flips an existing repo to public and uploads nothing
+        api.update_repo_settings(repo_id, repo_type=repo_type, private=False)
+        print("public:", repo_type, repo_id, flush=True)
+        return
+    api.create_repo(repo_id, repo_type=repo_type, private=private, exist_ok=True,
+                    **({"space_sdk": "static"} if repo_type == "space" else {}))
     if path:  # an empty --path updates only the card
         api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=f"{root}/{path}",
                           ignore_patterns=["*.pt", "optimizer*", "rng_state*", "trainer_state.json"])
     if card:
         api.upload_file(repo_id=repo_id, repo_type=repo_type, path_or_fileobj=f"/repo/{card}",
                         path_in_repo="README.md")
-    print("uploaded", f"https://huggingface.co/{'' if repo_type == 'model' else 'datasets/'}{repo_id}", flush=True)
+    prefix = {"model": "", "dataset": "datasets/", "space": "spaces/"}[repo_type]
+    print("uploaded", f"https://huggingface.co/{prefix}{repo_id}", flush=True)
