@@ -17,6 +17,12 @@ update this file in the same commit as the manifest, and state no number here th
 
 <!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
 
+PlanSmall post-trains Qwen3-4B-Instruct-2507 with Halo into a tabletop robot task planner: it reads a text scene and an instruction and writes a JSON plan of six primitives (move_to, open, close, grasp, place, push).
+Everything is under plansmall/; Halo itself is unchanged.
+A pure-Python symbolic simulator (plansmall/tabletop_sim) executes each plan, checks the goal and, with an A* planner, gives the optimal plan length, so it serves as data generator, reward and eval.
+Training is Halo SFT (LoRA) on 5,000 generated scenes with optimal plans plus 500 general rows, then 26 rounds of iterated offline GRPO (halo launch grpo/offline, merge after each round; plansmall/training/grpo_loop.py) with the simulator reward and a White Circle format-policy penalty, on a medium to hard curriculum.
+Success on the fixed 2,000-scene test set goes from 0.241 to 0.876 and on 2,000 fresh scenes from 0.233 to 0.885, with fewer illegal actions, shorter plans and fewer output tokens than the base model.
+
 ## Result
 
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
@@ -61,7 +67,7 @@ Retraining: `cd plansmall && bash training/reproduce_final.sh` (recipe `plansmal
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 
-Only the symbolic tabletop domain (4 regions, cubes, cylinders, bowls, drawers, six primitives); not tested on real robots or other planning domains. Plans are about 10% longer than optimal on solved scenes and longer than the SFT model's on the 3,234 (sampling seed, scene) pairs both solve (1.120 vs 1.048 x optimal), with about 14% more tokens than SFT (87.5 vs 76.6); the model often uses grasp and place where one push would do. Heldout success is 0.639. IFEval prompt-level strict accuracy drops from 0.828 (base) to 0.745; MMLU and GSM8K go up (results/general_check.md). The 26 GRPO rounds of the final recipe took about 2.8 H100 hours (rollouts, training and merges).
+Only the symbolic tabletop domain (4 regions, cubes, cylinders, bowls, drawers, six primitives); not tested on real robots or other planning domains. Plans are about 10% longer than optimal on solved scenes and longer than the SFT model's on the 3,234 (sampling seed, scene) pairs both solve (1.120 vs 1.048 x optimal), with about 14% more tokens than SFT (87.5 vs 76.6); the model often uses grasp and place where one push would do. Heldout success is 0.639. IFEval prompt-level strict accuracy drops from 0.828 (base) to 0.745; MMLU and GSM8K go up (results/general_check.md). The 26 GRPO rounds of the final recipe took about 2.8 H100 hours (rollouts, training and merges). Retraining is not stable: one run of training/reproduce_final.sh with the same configs, seeds and data drifted from the original, hit the valid-JSON guard in runs 9 and 11 and ended after 18 of the 26 rounds with a model at 0.600 test success (parse rate 0.691, hard 0.403, heldout 0.155; fresh 0.604); its run 7 checkpoint scored 0.794 against 0.846 for the original (results/retrain.md).
 
 ## Acknowledgment
 
