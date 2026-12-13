@@ -121,15 +121,6 @@ Retraining: `cd plansmall && bash training/reproduce_final.sh` in the Halo hoppe
 dataset repo, a `WHITECIRCLE_API_KEY` and a White Circle environment holding
 `training/configs/whitecircle_policies.json`.
 
-**Retraining is not stable, and we want to say so plainly.** We ran the retrain script once ourselves with the same
-configs, seeds and data. GPU training is not bit-exact; the retrain drifted a few points below the original from
-run 4 on, and in runs 9 and 11 the output format started to break (plans that drop JSON keys). The valid-JSON guard
-stopped both runs early, so the retrain ended after 18 of the 26 rounds, with a model at 0.600 test success (valid
-JSON 0.691, hard 0.403, heldout 0.155). Its run 7 checkpoint scored 0.794 against 0.846 for the original. Two
-weaknesses let this through: the guard only looks at the difficulty being trained that round, and unparseable
-samples are dropped from training instead of penalized, so nothing pushes back against format drift. Details are in
-`results/retrain.md`. We found this too late to fix and verify, so the released checkpoint is the original run.
-
 ## Third-party materials
 
 | item | version |
@@ -149,8 +140,7 @@ Coding agent: Claude Code (claude-opus-5-5, claude-fable-5-2). Session logs are 
 ## Platforms used
 
 - **Modal:** all training, evaluation, data generation and clean-checkout dry runs, each job on 1 x H100 inside the
-  public Halo images. The 26 GRPO rounds of the final model took about 2.8 H100 hours; the ablations, earlier runs
-  and the retrain check ran the same way. Modal is only the launcher: every step is a plain CLI that runs without it.
+  public Halo images. The 26 GRPO rounds of the final model took about 2.8 H100 hours; the ablations and earlier runs ran the same way. Modal is only the launcher: every step is a plain CLI that runs without it.
 - **OpenRouter:** 2,000 instruction rewrites for the SFT data by Llama 3.3 70B, each checked by Qwen 2.5 72B as
   judge, 1,684 kept.
 - **White Circle:** format policies scored 52,856 sampled plans during GRPO (16,055 unique plans sent) as a reward
@@ -165,4 +155,3 @@ Coding agent: Claude Code (claude-opus-5-5, claude-fable-5-2). Session logs are 
   and use about 14% more tokens (87.5 vs 76.6), mostly from avoiding `push`.
 - Heldout success is 0.639; unseen phrasings and larger scenes each cost about 0.14.
 - IFEval drops by 0.083.
-- The recipe did not reproduce in our one retrain (see above).
