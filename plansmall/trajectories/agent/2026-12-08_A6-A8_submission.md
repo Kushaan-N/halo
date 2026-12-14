@@ -66,3 +66,8 @@ redacted, is in `trajectories.tar.gz` at the repo root (`agent/raw/`).
     https://huggingface.co/spaces/ohthatjeff/plansmall; made the dataset public and re-uploaded both cards; set
     `writeup`, `partner.url` and `final_review: true`; merged into `work` and pushed the public fork. The X post
     (`finetune.post`) is left to the human.
+19. 2026-12-13, last steps: at the human's request the retrain sentences were taken out of the manifest and the
+    writeup (the result files stay in `results/`). Checked the submission against the "How to submit" page and
+    listed Hugging Face under "Platforms used". The human posted on X; the agent drafted the text, put the address
+    in `finetune.post` and pushed. The human confirmed the `halo-competition` GitHub App is installed on both
+    repositories. This archive was rebuilt after that step.
